@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_theme_dynamic_active">Using wallpaper colors. Preset, custom accent, palette style, contrast, and AMOLED settings are saved but not applied.</string>
+    <string name="niro_theme_dynamic_inactive">Wallpaper colors are off. Your palette settings apply.</string>
+    <string name="niro_theme_dynamic_unavailable">Wallpaper colors require Android 12 or later. Your palette settings apply.</string>
+    <string name="niro_theme_font_imported">Imported font</string>
+    <string name="niro_theme_font_importing">Checking font…</string>
+    <string name="niro_theme_font_cannot_read">Could not read the font file. The current font has not changed.</string>
+    <string name="niro_theme_font_empty">The font file is empty. The current font has not changed.</string>
+    <string name="niro_theme_font_too_large">Choose a font file no larger than %1$d MB. The current font has not changed.</string>
+    <string name="niro_theme_font_unsupported">Choose a TrueType or OpenType font. The current font has not changed.</string>
+    <string name="niro_theme_font_invalid">This font could not be loaded. The current font has not changed.</string>
+    <string name="niro_theme_font_install_failed">Could not save the font. The current font has not changed.</string>
+</resources>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_tasks_read_error">The task plan could not be read.</string>
+    <string name="niro_compare_loading_choices">Reading configured models</string>
+    <string name="niro_compare_choices_error">Configured models could not be loaded.</string>
+    <string name="niro_compare_no_choices">No models are configured. Add two models in Settings to compare their answers.</string>
+    <string name="niro_compare_one_choice">Only one model is configured (%1$s). Add another model in Settings to compare their answers.</string>
+    <string name="niro_analytics_read_error">Stored usage could not be read.</string>
+    <string name="niro_diagnostics_preparing">Collecting diagnostics</string>
+    <string name="niro_diagnostics_empty">No bundle has been exported yet. Choose a folder to save one.</string>
+    <string name="niro_diagnostics_collect_error">A diagnostics bundle could not be prepared.</string>
+    <string name="niro_diagnostics_writing">Writing the diagnostics bundle</string>
+    <string name="niro_time_now">Just now</string>
+    <plurals name="niro_time_minutes_ago">
+        <item quantity="one">%d min ago</item>
+        <item quantity="other">%d min ago</item>
+    </plurals>
+    <plurals name="niro_time_hours_ago">
+        <item quantity="one">%d hr ago</item>
+        <item quantity="other">%d hr ago</item>
+    </plurals>
+    <plurals name="niro_time_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <string name="niro_time_duration_ms">%1$d ms</string>
+    <string name="niro_time_duration_seconds">%1$s s</string>
+    <string name="niro_time_duration_minutes">%1$d min %2$02d s</string>
+    <string name="niro_agent_notification_progress_title">Niro is working</string>
+    <string name="niro_agent_notification_progress_text">Running tools in the background</string>
+    <string name="niro_agent_notification_paused_title">Turn paused</string>
+    <string name="niro_agent_notification_paused_text">Open Niro to view the interrupted turn.</string>
+    <string name="niro_agent_notification_channel">Agent runs</string>
+    <string name="niro_agent_notification_channel_description">Progress and interruption notices for background agent turns.</string>
+</resources>

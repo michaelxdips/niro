@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Day launch theme.
+
+         The window background is painted here so the first frame is the app canvas instead of the
+         platform default, for the same reason the night variant exists in the other direction. -->
+    <style name="Theme.Niro" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/niro_window_background</item>
+        <item name="android:colorBackground">@color/niro_window_background</item>
+        <item name="android:statusBarColor">@color/niro_window_background</item>
+        <item name="android:navigationBarColor">@color/niro_window_background</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
+    </style>
+</resources>

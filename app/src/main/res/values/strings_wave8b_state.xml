@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_memory_notes_changed">The notes changed. Review the refreshed list before trying again.</string>
+    <string name="niro_memory_notes_full">This document is full. Delete a note before adding another.</string>
+    <string name="niro_memory_write_failed">Could not save the change to this note.</string>
+    <string name="niro_memory_read_failed">Could not read this document. Select it again to retry.</string>
+    <string name="niro_memory_edit_stale_header">Unsaved note edit</string>
+    <string name="niro_memory_edit_stale_hint">The list changed while you were editing. Copy your draft if needed, then reopen the note.</string>
+    <string name="niro_routing_policy_rejected">Not saved. The saved routing policy is unchanged.</string>
+    <string name="niro_rag_saved_status">Saved: %1$s</string>
+    <string name="niro_rag_unsaved_changes">Unsaved changes</string>
+    <string name="niro_rag_configured_unverified">Embeddings configured: %1$s at %2$s. Connection and credentials have not been verified here.</string>
+    <string name="niro_provider_catalog_failed">Could not load providers.</string>
+    <string name="niro_provider_catalog_retry">Retry</string>
+    <string name="niro_provider_models_loading">Loading models…</string>
+    <string name="niro_provider_models_load_failed">Could not load models for this provider.</string>
+    <string name="niro_provider_discovery_unavailable">Model discovery is unavailable for this provider.</string>
+    <string name="niro_provider_discovery_failed">Could not fetch models from this provider.</string>
+    <string name="niro_provider_discovery_success">Fetched %1$d model(s).</string>
+    <string name="niro_provider_models_edit_failed">Could not update the model list.</string>
+    <string name="niro_provider_model_already_listed">That model is already in the list.</string>
+    <string name="niro_provider_model_added">Added %1$s.</string>
+    <string name="niro_provider_key_removed">API key removed.</string>
+    <string name="niro_provider_key_saved">API key saved securely.</string>
+    <string name="niro_provider_model_activated">Active model updated.</string>
+    <string name="niro_backup_status_running">Backup in progress…</string>
+    <string name="niro_backup_status_enqueued">Backup queued, waiting for battery conditions.</string>
+    <string name="niro_backup_status_succeeded">Last manual backup succeeded.</string>
+    <string name="niro_backup_status_failed">Backup failed: %1$s</string>
+    <string name="niro_backup_status_failed_generic">Backup failed.</string>
+    <string name="niro_backup_status_cancelled">Backup was cancelled.</string>
+    <string name="niro_search_err_invalid_endpoint">endpoint must be an http or https URL</string>
+</resources>

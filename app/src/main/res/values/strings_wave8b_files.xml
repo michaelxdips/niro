@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_files_workspace_read_only">Connected with read-only access.</string>
+    <string name="niro_files_operation_loading">Working with files…</string>
+    <string name="niro_files_snapshot_read_only_note">Up to %1$d versions are kept, newest first. You can save snapshots, but you cannot restore versions in this read-only folder.</string>
+    <string name="niro_files_history_error">Version history could not be loaded.</string>
+    <string name="niro_files_snapshot_read_error">The file could not be read to save a snapshot.</string>
+    <string name="niro_files_snapshot_save_error">The snapshot could not be saved.</string>
+    <string name="niro_files_read_only_revert">This folder is read-only. Versions cannot be restored here.</string>
+    <string name="niro_files_restore_version_error">The selected version could not be loaded.</string>
+    <string name="niro_files_restore_undo_error">The current content could not be saved as an undo snapshot. The file was not changed.</string>
+    <string name="niro_files_restore_write_error">The selected version could not be written. The undo snapshot was saved.</string>
+    <string name="niro_files_version_saved">Version saved.</string>
+    <string name="niro_files_version_restored">Version restored.</string>
+</resources>

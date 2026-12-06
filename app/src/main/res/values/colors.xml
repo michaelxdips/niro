@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Niro.background from ui/theme/Color.kt (Evergreen Atelier day canvas). The window is painted
+         before Compose exists, so this value has to match the canvas or a cold start flashes the
+         platform default first. -->
+    <color name="niro_window_background">#FFF6FAF4</color>
+</resources>

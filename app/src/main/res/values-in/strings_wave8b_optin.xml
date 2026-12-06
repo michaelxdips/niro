@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_lan_status_starting">Memulai server HTTPS…</string>
+    <string name="niro_lan_failed_foreground">Android tidak dapat memulai layanan latar depan. Server tidak menerima koneksi.</string>
+    <string name="niro_lan_failed_bind">Port ini tidak dapat dibuka. Periksa apakah aplikasi lain menggunakannya, atau pilih port lain.</string>
+    <string name="niro_lan_failed_listener">Server HTTPS tidak dapat dimulai.</string>
+    <string name="niro_lan_failed_settings">Pengaturan LAN tidak dapat diperbarui.</string>
+    <string name="niro_lan_refused_config">Pengaturan LAN yang tersimpan tidak valid. Periksa port.</string>
+    <string name="niro_lan_notification_channel">Ditampilkan saat server LAN mulai berjalan atau menerima koneksi.</string>
+    <string name="niro_lan_notification_failed">Akses LAN tidak dapat dimulai</string>
+    <string name="niro_lan_port_requires_stop">Hentikan server sebelum menyimpan port baru.</string>
+    <string name="niro_lan_port_invalid">Masukkan nomor port antara 1024 dan 65535.</string>
+    <string name="niro_lan_address_unavailable">Tidak ada alamat untuk dibagikan.</string>
+    <string name="niro_layer2_ssh_empty_title">Belum ada host SSH</string>
+    <string name="niro_layer2_ssh_empty_setup">Layar ini tidak dapat menambah host, menyimpan pin kunci host, atau menyiapkan kredensial.</string>
+    <string name="niro_layer2_ssh_empty_no_transport">Koneksi SSH tidak tersedia di versi aplikasi ini.</string>
+    <string name="niro_local_settings_error">Pengaturan model lokal tidak dapat dibaca atau diperbarui.</string>
+</resources>

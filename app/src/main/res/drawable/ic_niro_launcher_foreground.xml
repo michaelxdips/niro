@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- [PLACEHOLDER] Geometric monogram N inside the 66dp adaptive icon safe zone (awaiting user sign-off) -->
+    <path
+        android:fillColor="@color/niro_launcher_ink"
+        android:pathData="M34,74 C32.3,74 31,72.7 31,71 L31,37 C31,35.3 32.3,34 34,34 L40.5,34 C41.6,34 42.6,34.5 43.3,35.3 L66,60.8 L66,37 C66,35.3 67.3,34 69,34 L74,34 C75.7,34 77,35.3 77,37 L77,71 C77,72.7 75.7,74 74,74 L67.5,74 C66.4,74 65.4,73.5 64.7,72.7 L42,47.2 L42,71 C42,72.7 40.7,74 39,74 Z" />
+</vector>

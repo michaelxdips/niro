@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Release posture: cleartext HTTP is refused everywhere except on-device loopback, where no network is
+  involved (a local model server running on the phone itself). The emulator's host alias 10.0.2.2 is a
+  development address and is deliberately NOT allowed here - debug builds override this file entirely.
+  A user typing an http:// endpoint that is not loopback gets a visible failure instead of silently
+  sending a key over plaintext.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

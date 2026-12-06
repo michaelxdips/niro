@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_viewer_image_loading">Loading image…</string>
+    <string name="niro_viewer_pdf_loading">Loading PDF page…</string>
+    <string name="niro_viewer_pdf_missing">This PDF is no longer available.</string>
+    <string name="niro_viewer_pdf_locked">This PDF is password protected.</string>
+    <string name="niro_viewer_pdf_empty">This PDF has no pages.</string>
+    <string name="niro_viewer_pdf_page_failed">This PDF page could not be rendered.</string>
+    <string name="niro_viewer_zoom_in">Zoom in</string>
+    <string name="niro_viewer_zoom_out">Zoom out</string>
+</resources>

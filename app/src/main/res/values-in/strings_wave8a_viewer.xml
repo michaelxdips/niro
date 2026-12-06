@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_viewer_image_loading">Memuat gambar…</string>
+    <string name="niro_viewer_pdf_loading">Memuat halaman PDF…</string>
+    <string name="niro_viewer_pdf_missing">PDF ini tidak lagi tersedia.</string>
+    <string name="niro_viewer_pdf_locked">PDF ini dilindungi kata sandi.</string>
+    <string name="niro_viewer_pdf_empty">PDF ini tidak memiliki halaman.</string>
+    <string name="niro_viewer_pdf_page_failed">Halaman PDF ini tidak dapat ditampilkan.</string>
+    <string name="niro_viewer_zoom_in">Perbesar</string>
+    <string name="niro_viewer_zoom_out">Perkecil</string>
+</resources>

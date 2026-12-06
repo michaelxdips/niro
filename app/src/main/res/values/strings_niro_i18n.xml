@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Default (English) strings for the surfaces added in this milestone: the launcher widget, the Quick
+  Settings tile, LAN access, usage analytics, auto backup, per-provider network overrides and the
+  diagnostics export. Kept in its own file so this work does not touch the shared values/strings.xml.
+-->
+<resources>
+    <!-- Launcher widget and Quick Settings tile -->
+    <string name="niro_widget_label">Niro</string>
+    <string name="niro_widget_description">Shows your last conversation and starts a new chat.</string>
+    <string name="niro_widget_empty">No conversation yet</string>
+    <string name="niro_widget_subtitle">Last conversation</string>
+    <string name="niro_widget_new_chat">New chat</string>
+    <string name="niro_tile_label">New chat</string>
+
+    <!-- Shared -->
+    <string name="niro_back">Back</string>
+    <string name="niro_save">Save</string>
+    <string name="niro_cancel">Cancel</string>
+    <string name="niro_remove">Remove</string>
+    <string name="niro_saved">Saved</string>
+
+    <!-- LAN access -->
+    <string name="niro_lan_title">LAN access</string>
+    <string name="niro_lan_off_by_default">Off by default. Nothing listens until you set a password and turn this on.</string>
+    <string name="niro_lan_enable">Allow LAN access</string>
+    <string name="niro_lan_password_label">Server password</string>
+    <string name="niro_lan_password_hint">At least 12 characters</string>
+    <string name="niro_lan_password_save">Set password</string>
+    <string name="niro_lan_password_saved">Password saved. Browsers already signed in were signed out.</string>
+    <string name="niro_lan_password_common">That password is too common. Choose another.</string>
+    <string name="niro_lan_password_clear">Remove password</string>
+    <string name="niro_lan_port_label">Port</string>
+    <string name="niro_lan_url_label">Address</string>
+    <string name="niro_lan_fingerprint_label">Certificate fingerprint</string>
+    <string name="niro_lan_start">Start server</string>
+    <string name="niro_lan_stop">Stop server</string>
+    <string name="niro_lan_status_disabled">Disabled</string>
+    <string name="niro_lan_status_stopped">Stopped</string>
+    <string name="niro_lan_status_running">Running on port %1$d</string>
+    <string name="niro_lan_status_no_password">Set a password first</string>
+    <string name="niro_lan_status_refused">Refused: %1$s</string>
+    <string name="niro_lan_tls_note">The certificate is generated for this run only and is not stored. Your browser will warn about it until you accept it.</string>
+    <string name="niro_lan_hint">Any device on the same network can open this address. The session cookie is HttpOnly, Secure and SameSite=Strict.</string>
+
+    <!-- Usage analytics -->
+    <string name="niro_analytics_title">Usage and cost</string>
+    <string name="niro_analytics_total_tokens">Total tokens</string>
+    <string name="niro_analytics_cost">Known cost</string>
+    <string name="niro_analytics_requests">Requests</string>
+    <string name="niro_analytics_by_day">Last 14 days</string>
+    <string name="niro_analytics_by_provider">By provider and model</string>
+    <string name="niro_analytics_local_facts">On this device</string>
+    <string name="niro_analytics_no_usage">No provider usage recorded yet. Token counts appear after the provider reports them.</string>
+    <string name="niro_analytics_unattributed">%1$d requests have no provider and model recorded, so their cost cannot be computed.</string>
+    <string name="niro_analytics_unpriced">%1$d requests have no price for their model, so their cost is hidden.</string>
+    <string name="niro_analytics_conversations">Conversations</string>
+    <string name="niro_analytics_messages">Messages</string>
+    <string name="niro_analytics_tool_calls">Tool calls</string>
+    <string name="niro_analytics_tool_failures">Tool failures</string>
+    <string name="niro_analytics_pricing_hint">Prices are the ones you entered per model. Niro never guesses a rate.</string>
+
+    <!-- Auto backup -->
+    <string name="niro_backup_title">Automatic backup</string>
+    <string name="niro_backup_enable">Back up on a schedule</string>
+    <string name="niro_backup_folder">Folder</string>
+    <string name="niro_backup_choose_folder">Choose folder</string>
+    <string name="niro_backup_no_folder">No folder chosen yet</string>
+    <string name="niro_backup_interval">Every %1$d hours</string>
+    <string name="niro_backup_keep">Keep the newest %1$d copies</string>
+    <string name="niro_backup_run_now">Back up now</string>
+    <string name="niro_backup_last">Last backup: %1$s</string>
+    <string name="niro_backup_never">Last backup: never</string>
+    <string name="niro_backup_queued">Backup queued. Runs in the background when battery is not low.</string>
+    <string name="niro_backup_note">Backups are written into the folder you pick through the system file picker. Niro keeps the newest copies and deletes only its own files.</string>
+
+    <!-- Per-provider network -->
+    <string name="niro_network_title">Proxy and headers</string>
+    <string name="niro_network_provider">Provider</string>
+    <string name="niro_network_proxy_label">Proxy</string>
+    <string name="niro_network_proxy_host">Host</string>
+    <string name="niro_network_proxy_port">Port</string>
+    <string name="niro_network_proxy_type">Type</string>
+    <string name="niro_network_headers">Custom headers</string>
+    <string name="niro_network_header_name">Header name</string>
+    <string name="niro_network_header_secret">Secret value</string>
+    <string name="niro_network_add_header">Add header</string>
+    <string name="niro_network_note">Header values are written only to the encrypted credential store. This screen stores a reference, never the value.</string>
+    <string name="niro_network_reserved">Reserved header name, choose another</string>
+
+    <!-- Diagnostics -->
+    <string name="niro_diagnostics_title">Diagnostics</string>
+    <string name="niro_diagnostics_export">Export redacted bundle</string>
+    <string name="niro_diagnostics_note">The bundle carries versions, device facts, provider ids and whether a credential exists. It never carries a credential value, a conversation or a file path.</string>
+    <string name="niro_diagnostics_saved">Bundle written to the folder you chose.</string>
+</resources>

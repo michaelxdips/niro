@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_canvas_draft_title">Unsaved edits</string>
+    <string name="niro_canvas_draft_leave">Save or discard your edits before leaving this document.</string>
+    <string name="niro_canvas_draft_switch">Save or discard your edits before opening v%1$d.</string>
+    <string name="niro_canvas_draft_save">Save edits</string>
+    <string name="niro_canvas_draft_discard">Discard edits</string>
+    <string name="niro_canvas_draft_cancel">Cancel</string>
+    <string name="niro_canvas_draft_saving">Saving edits…</string>
+</resources>

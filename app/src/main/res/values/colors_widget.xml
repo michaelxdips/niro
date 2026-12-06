@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="niro_widget_surface">#FFF6FAF4</color>
+    <color name="niro_widget_border">#FF5C7567</color>
+    <color name="niro_widget_title">#FF121C16</color>
+    <color name="niro_widget_subtitle">#FF415449</color>
+    <color name="niro_widget_action_bg">#FF1F5D45</color>
+    <color name="niro_widget_action_fg">#FFFFFFFF</color>
+</resources>

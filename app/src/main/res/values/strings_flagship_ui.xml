@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Flagship Empty Canvas & Starter Prompts -->
+    <string name="niro_empty_model_ready">Ready with %1$s</string>
+    <string name="niro_empty_choose_model">Choose a model to start</string>
+    <string name="niro_starter_analyze_title">Analyze a document</string>
+    <string name="niro_starter_analyze_prompt">Summarize the key findings, risks, and action items from this document:</string>
+    <string name="niro_starter_code_title">Write and debug code</string>
+    <string name="niro_starter_code_prompt">Help me design and review a clean solution for:</string>
+    <string name="niro_starter_research_title">Deep research brief</string>
+    <string name="niro_starter_research_prompt">Create a structured research brief comparing the tradeoffs of:</string>
+    <string name="niro_starter_notes_title">Organize raw notes</string>
+    <string name="niro_starter_notes_prompt">Turn these rough notes into a clear checklist and action plan:</string>
+
+    <!-- Quick Model & Run Sheet / Toolbar -->
+    <string name="niro_quick_sheet_title">Model &amp; Run Settings</string>
+    <string name="niro_quick_sheet_subtitle">Active model, reasoning depth, and turn usage.</string>
+    <string name="niro_quick_sheet_manage_models">Manage models &amp; providers</string>
+    <string name="niro_quick_sheet_mode_label">Response mode</string>
+    <string name="niro_quick_sheet_usage_header">Turn token usage</string>
+    <string name="niro_effort_sheet_title">Reasoning effort</string>
+    <string name="niro_effort_sheet_subtitle">Adjust how deeply Niro thinks before answering.</string>
+    <string name="niro_effort_chip_short">%1$s</string>
+    <string name="niro_effort_max">Max</string>
+    <string name="niro_effort_max_desc">Deepest reasoning budget</string>
+    <string name="niro_effort_pill_desc">Reasoning effort: %1$s. Tap to adjust.</string>
+    <string name="niro_composer_quick_templates">Templates</string>
+    <string name="niro_composer_quick_personas">Personas</string>
+
+    <!-- Thinking & Transcript Actions -->
+    <string name="niro_chat_thinking_elapsed">Thinking · %1$ds</string>
+    <string name="niro_chat_thought_elapsed">Thought · %1$ds</string>
+    <string name="niro_chat_copied_inline">Copied</string>
+    <string name="niro_tool_card_copy_output">Copy output</string>
+
+    <!-- Unified Drawer & Split-Pane Workspace -->
+    <string name="niro_drawer_group_today">Today</string>
+    <string name="niro_drawer_group_yesterday">Yesterday</string>
+    <string name="niro_drawer_group_week">Previous 7 days</string>
+    <string name="niro_drawer_group_older">Older</string>
+    <string name="niro_drawer_theme_studio">Theme Studio</string>
+    <string name="niro_drawer_history_title">Chat history</string>
+    <string name="niro_drawer_close">Close drawer</string>
+    <string name="niro_rail_files_short">Files</string>
+    <string name="niro_rail_brain_short">Brain</string>
+    <string name="niro_split_handle_desc">Resize workspace split</string>
+    <string name="niro_panel_workspace_title">Workspace</string>
+    <string name="niro_panel_subagent_short">Agents</string>
+
+    <!-- Tactile Settings, Sliders & Live Theme Studio -->
+    <string name="niro_theme_preset_evergreen_short">Evergreen</string>
+    <string name="niro_theme_preset_warm_paper_short">Warm Paper</string>
+    <string name="niro_theme_preset_obsidian_short">Obsidian</string>
+    <string name="niro_theme_shape_balanced_short">Balanced</string>
+    <string name="niro_theme_shape_soft_short">Soft</string>
+    <string name="niro_theme_shape_crisp_short">Crisp</string>
+    <string name="niro_appearance_auto_short">Auto</string>
+    <string name="niro_language_id_short">Indonesia</string>
+    <string name="niro_theme_live_preview_header">Live preview</string>
+    <string name="niro_theme_preview_user_msg">Compare Markdown tables and code contrast on this palette.</string>
+    <string name="niro_theme_preview_assistant_msg">Previewing %1$s palette, %2$s corners, and current text contrast.</string>
+    <string name="niro_theme_preview_thinking">Reasoning · Active</string>
+    <string name="niro_theme_curated_swatches">Quick palette seeds</string>
+    <string name="niro_theme_contrast_badge">%1$d%%</string>
+    <string name="niro_theme_wcag_ok">WCAG AA verified</string>
+    <string name="niro_theme_wcag_warn">Contrast below AA threshold</string>
+    <string name="niro_swatch_evergreen">Evergreen</string>
+    <string name="niro_swatch_moss">Moss</string>
+    <string name="niro_swatch_teal">Slate Teal</string>
+    <string name="niro_swatch_terracotta">Terracotta</string>
+    <string name="niro_swatch_amber">Warm Amber</string>
+    <string name="niro_swatch_indigo">Indigo Ink</string>
+    <string name="niro_swatch_plum">Plum Studio</string>
+    <string name="niro_swatch_graphite">Graphite</string>
+    <string name="niro_generation_temp_default">Use provider default temperature</string>
+    <string name="niro_generation_temp_default_desc">Leave temperature controlled by the model provider.</string>
+    <string name="niro_generation_temp_precise">Precise 0.20</string>
+    <string name="niro_generation_temp_balanced">Balanced 0.70</string>
+    <string name="niro_generation_temp_creative">Creative 1.20</string>
+    <string name="niro_generation_tokens_default">Use provider default max tokens</string>
+    <string name="niro_generation_tokens_default_desc">Allow the active model to decide its default output length.</string>
+    <string name="niro_generation_tokens_exact_toggle">Exact token value</string>
+    <string name="niro_generation_tokens_badge">%1$s tokens</string>
+    <string name="niro_backup_interval_badge">%1$dh</string>
+    <string name="niro_backup_keep_badge">%1$d copies</string>
+    <string name="niro_backup_interval_title">Backup frequency</string>
+    <string name="niro_backup_keep_title">Snapshots to keep</string>
+    <string name="niro_settings_status_header">Workspace status</string>
+    <string name="niro_settings_status_theme">Theme: %1$s</string>
+    <string name="niro_settings_status_local_off">Local AI: OFF</string>
+    <string name="niro_settings_status_local_on">Local AI: ON</string>
+    <string name="niro_settings_status_lan_off">LAN Web UI: OFF</string>
+    <string name="niro_settings_status_lan_on">LAN Web UI: ON</string>
+    <string name="niro_settings_customize_theme">Customize look</string>
+    <string name="niro_settings_theme_short">Theme</string>
+    <string name="niro_status_running_tools">Running %1$s</string>
+    <string name="niro_canvas_open_failed">Could not open canvas: %1$s</string>
+    <string name="niro_local_remove_confirm_title">Remove local model</string>
+    <string name="niro_local_remove_confirm_body">Remove the imported copy of %1$s from Niro? Your original file is not touched.</string>
+
+    <!-- Voice & Approvals -->
+    <string name="niro_voice_title">Voice</string>
+    <string name="niro_voice_mode_whisper">Whisper (BYOK)</string>
+    <string name="niro_voice_mode_device">On-device</string>
+    <string name="niro_voice_close_desc">Close voice mode</string>
+    <string name="niro_voice_dismiss">Dismiss</string>
+    <string name="niro_voice_stop_listening_desc">Stop listening</string>
+    <string name="niro_voice_start_listening_desc">Start listening</string>
+    <string name="niro_voice_stop_speaking">Stop speaking</string>
+    <string name="niro_voice_read_last">Read last</string>
+    <string name="niro_voice_status_idle">Tap the microphone to speak</string>
+    <string name="niro_voice_status_listening">Listening. Tap stop when you finish.</string>
+    <string name="niro_voice_status_recording">Recording. Tap stop to transcribe.</string>
+    <string name="niro_voice_status_transcribing">Transcribing...</string>
+    <string name="niro_voice_status_speaking">Speaking. Tap stop speaking to interrupt.</string>
+    <string name="niro_voice_status_error">Voice stopped. See details below.</string>
+    <string name="niro_voice_mic_denied">Microphone permission is off, so voice input cannot start. Your draft is unchanged.</string>
+
+    <!-- Notifications & Background Tasks -->
+    <string name="niro_approval_channel_name">Tool approvals</string>
+    <string name="niro_approval_channel_desc">A tool call is waiting for your approval</string>
+    <string name="niro_approval_title">Niro wants to run %1$s</string>
+    <string name="niro_approval_public_text">Approve once or deny</string>
+    <string name="niro_approval_allow_once">Allow once</string>
+    <string name="niro_approval_deny">Deny</string>
+    <string name="niro_approval_refused_title">Approval not applied</string>
+    <string name="niro_lan_timeout_notice">LAN Web UI stopped after reaching the Android background service time limit.</string>
+    <string name="niro_schedule_channel_name">Scheduled tasks</string>
+    <string name="niro_schedule_channel_desc">Completion and failure alerts for scheduled runs</string>
+    <string name="niro_schedule_done_title">Scheduled task finished</string>
+    <string name="niro_schedule_done_text">Task finished a background run.</string>
+    <string name="niro_schedule_fail_title">Scheduled task needs attention</string>
+    <string name="niro_schedule_fail_text">Could not complete this run and will retry.</string>
+
+    <!-- UI-11 Material 3 Expressive Overhaul -->
+    <string name="niro_analytics_cost_unavailable_short">--</string>
+    <string name="niro_analytics_empty_title">No provider usage yet</string>
+    <string name="niro_analytics_empty_desc">Token counts and estimated cost appear here after a provider reports usage.</string>
+    <string name="niro_code_lines_count">%1$d lines</string>
+    <string name="niro_theme_preview_code_sample">palette = &quot;%1$s&quot;</string>
+    <string name="niro_rail_section_workspace">Workspace</string>
+    <string name="niro_rail_new_chat">New chat</string>
+
+    <!-- UI-12 Ruthless Minimalism & Zero Duplication -->
+    <string name="niro_starter_analyze_subtitle">Findings &amp; risks</string>
+    <string name="niro_starter_code_subtitle">Design &amp; review</string>
+    <string name="niro_starter_research_subtitle">Compare tradeoffs</string>
+    <string name="niro_starter_notes_subtitle">Action checklist</string>
+    <string name="niro_analytics_overview">Overview</string>
+    <string name="niro_theme_custom_hex_title">Custom hex color</string>
+    <string name="niro_theme_custom_hex_desc">Enter a 6-digit RGB hex seed</string>
+    <string name="niro_theme_reset_preset">Reset to preset</string>
+    <string name="niro_toolbar_select_model_short">Model</string>
+    <string name="niro_mode_picker_title">Response mode</string>
+    <string name="niro_mode_picker_desc">Response mode: %1$s. Double tap to change</string>
+    <string name="niro_panel_picker_desc">Workspace panel: %1$s. Double tap to change</string>
+</resources>

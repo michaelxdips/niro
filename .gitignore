@@ -1,0 +1,16 @@
+.gradle/
+build/
+*/build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+
+# Android CLI-installed agent skills (Apache-2.0, reproducible with:
+#   android skills add <id> --project=.)
+/skills/
+data/skills/
+verify1B.log
+
+# Local build and verification logs; never part of the tree.
+*.log

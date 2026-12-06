@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_chat_open_history">Open chat history</string>
+    <string name="niro_chat_budget_paused">Paused at the step limit</string>
+    <string name="niro_chat_budget_paused_queued">Paused at the step limit · %1$d queued</string>
+    <string name="niro_tool_confirm_allow_always">Always allow</string>
+    <string name="niro_tool_confirm_scope_always">This runs the current request and saves permission for future requests from %1$s. You can revoke it in Settings under Tool permissions.</string>
+    <string name="niro_tool_confirm_scope_once">This runs only this single request for %1$s and does not save permission for future calls.</string>
+    <string name="niro_tool_confirm_raw_empty">No arguments were provided.</string>
+</resources>

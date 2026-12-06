@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_files_workspace_read_only">Terhubung dengan akses hanya baca.</string>
+    <string name="niro_files_operation_loading">Memproses file…</string>
+    <string name="niro_files_snapshot_read_only_note">Maksimal %1$d versi disimpan, terbaru lebih dulu. Anda dapat menyimpan snapshot, tetapi tidak dapat memulihkan versi di folder hanya baca ini.</string>
+    <string name="niro_files_history_error">Riwayat versi tidak dapat dimuat.</string>
+    <string name="niro_files_snapshot_read_error">File tidak dapat dibaca untuk menyimpan snapshot.</string>
+    <string name="niro_files_snapshot_save_error">Snapshot tidak dapat disimpan.</string>
+    <string name="niro_files_read_only_revert">Folder ini hanya bisa dibaca. Versi tidak dapat dipulihkan di sini.</string>
+    <string name="niro_files_restore_version_error">Versi yang dipilih tidak dapat dimuat.</string>
+    <string name="niro_files_restore_undo_error">Konten saat ini tidak dapat disimpan sebagai snapshot untuk membatalkan pemulihan. File tidak diubah.</string>
+    <string name="niro_files_restore_write_error">Versi yang dipilih tidak dapat ditulis. Snapshot untuk membatalkan pemulihan sudah disimpan.</string>
+    <string name="niro_files_version_saved">Versi disimpan.</string>
+    <string name="niro_files_version_restored">Versi dipulihkan.</string>
+</resources>

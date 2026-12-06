@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Night variant of Theme.Niro.
+
+         The base theme parents android:Theme.Material.Light.NoActionBar with the platform default
+         window background, so a launch in dark mode paints a white window for the first frame and
+         then flips to the dark canvas. Parenting the dark platform theme and painting the canvas
+         color removes that flash.
+
+         This file is additive: the day theme stays in values/themes.xml and keeps its Light parent. -->
+    <style name="Theme.Niro" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/niro_window_background</item>
+        <item name="android:colorBackground">@color/niro_window_background</item>
+        <item name="android:statusBarColor">@color/niro_window_background</item>
+        <item name="android:navigationBarColor">@color/niro_window_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">false</item>
+    </style>
+</resources>

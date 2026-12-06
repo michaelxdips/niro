@@ -1,0 +1,6 @@
+# QuickJS resolves its JNI entry points by name. The AAR ships these keeps already; they are
+# repeated here so a future AAR without consumer rules cannot let R8 strip a native method and
+# turn every execute_code call into an UnsatisfiedLinkError at runtime.
+-keepclasseswithmembernames,includedescriptorclasses class com.dokar.quickjs.** {
+    native <methods>;
+}

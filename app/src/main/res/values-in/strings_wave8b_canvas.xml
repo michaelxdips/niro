@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_canvas_draft_title">Perubahan belum disimpan</string>
+    <string name="niro_canvas_draft_leave">Simpan atau buang perubahan sebelum meninggalkan dokumen ini.</string>
+    <string name="niro_canvas_draft_switch">Simpan atau buang perubahan sebelum membuka v%1$d.</string>
+    <string name="niro_canvas_draft_save">Simpan perubahan</string>
+    <string name="niro_canvas_draft_discard">Buang perubahan</string>
+    <string name="niro_canvas_draft_cancel">Batal</string>
+    <string name="niro_canvas_draft_saving">Menyimpan perubahan…</string>
+</resources>

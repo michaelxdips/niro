@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Indonesian (values-in) mirror of values/strings_niro_i18n.xml. Same keys, no extras. -->
+<resources>
+    <!-- Widget layar utama dan tile Pengaturan Cepat -->
+    <string name="niro_widget_label">Niro</string>
+    <string name="niro_widget_description">Menampilkan percakapan terakhir dan membuka obrolan baru.</string>
+    <string name="niro_widget_empty">Belum ada percakapan</string>
+    <string name="niro_widget_subtitle">Percakapan terakhir</string>
+    <string name="niro_widget_new_chat">Obrolan baru</string>
+    <string name="niro_tile_label">Obrolan baru</string>
+
+    <!-- Umum -->
+    <string name="niro_back">Kembali</string>
+    <string name="niro_save">Simpan</string>
+    <string name="niro_cancel">Batal</string>
+    <string name="niro_remove">Hapus</string>
+    <string name="niro_saved">Tersimpan</string>
+
+    <!-- Akses LAN -->
+    <string name="niro_lan_title">Akses LAN</string>
+    <string name="niro_lan_off_by_default">Mati secara bawaan. Tidak ada yang mendengarkan sampai Anda mengatur sandi dan menyalakannya.</string>
+    <string name="niro_lan_enable">Izinkan akses LAN</string>
+    <string name="niro_lan_password_label">Sandi server</string>
+    <string name="niro_lan_password_hint">Minimal 12 karakter</string>
+    <string name="niro_lan_password_save">Atur sandi</string>
+    <string name="niro_lan_password_saved">Sandi disimpan. Peramban yang sudah masuk telah dikeluarkan.</string>
+    <string name="niro_lan_password_common">Sandi itu terlalu umum. Pilih yang lain.</string>
+    <string name="niro_lan_password_clear">Hapus sandi</string>
+    <string name="niro_lan_port_label">Port</string>
+    <string name="niro_lan_url_label">Alamat</string>
+    <string name="niro_lan_fingerprint_label">Sidik jari sertifikat</string>
+    <string name="niro_lan_start">Nyalakan server</string>
+    <string name="niro_lan_stop">Matikan server</string>
+    <string name="niro_lan_status_disabled">Dimatikan</string>
+    <string name="niro_lan_status_stopped">Berhenti</string>
+    <string name="niro_lan_status_running">Berjalan di port %1$d</string>
+    <string name="niro_lan_status_no_password">Atur sandi terlebih dahulu</string>
+    <string name="niro_lan_status_refused">Ditolak: %1$s</string>
+    <string name="niro_lan_tls_note">Sertifikat dibuat hanya untuk sesi ini dan tidak disimpan. Peramban akan memberi peringatan sampai Anda menerimanya.</string>
+    <string name="niro_lan_hint">Perangkat lain di jaringan yang sama dapat membuka alamat ini. Cookie sesi bersifat HttpOnly, Secure, dan SameSite=Strict.</string>
+
+    <!-- Analitik penggunaan -->
+    <string name="niro_analytics_title">Penggunaan dan biaya</string>
+    <string name="niro_analytics_total_tokens">Total token</string>
+    <string name="niro_analytics_cost">Biaya diketahui</string>
+    <string name="niro_analytics_requests">Permintaan</string>
+    <string name="niro_analytics_by_day">14 hari terakhir</string>
+    <string name="niro_analytics_by_provider">Per penyedia dan model</string>
+    <string name="niro_analytics_local_facts">Di perangkat ini</string>
+    <string name="niro_analytics_no_usage">Belum ada penggunaan yang tercatat. Jumlah token muncul setelah penyedia melaporkannya.</string>
+    <string name="niro_analytics_unattributed">%1$d permintaan tidak mencatat penyedia dan model, jadi biayanya tidak dapat dihitung.</string>
+    <string name="niro_analytics_unpriced">%1$d permintaan belum punya harga model, jadi biayanya disembunyikan.</string>
+    <string name="niro_analytics_conversations">Percakapan</string>
+    <string name="niro_analytics_messages">Pesan</string>
+    <string name="niro_analytics_tool_calls">Panggilan tool</string>
+    <string name="niro_analytics_tool_failures">Tool gagal</string>
+    <string name="niro_analytics_pricing_hint">Harga berasal dari yang Anda masukkan per model. Niro tidak pernah menebak tarif.</string>
+
+    <!-- Cadangan otomatis -->
+    <string name="niro_backup_title">Cadangan otomatis</string>
+    <string name="niro_backup_enable">Cadangkan sesuai jadwal</string>
+    <string name="niro_backup_folder">Folder</string>
+    <string name="niro_backup_choose_folder">Pilih folder</string>
+    <string name="niro_backup_no_folder">Belum ada folder dipilih</string>
+    <string name="niro_backup_interval">Setiap %1$d jam</string>
+    <string name="niro_backup_keep">Simpan %1$d salinan terbaru</string>
+    <string name="niro_backup_run_now">Cadangkan sekarang</string>
+    <string name="niro_backup_last">Cadangan terakhir: %1$s</string>
+    <string name="niro_backup_never">Cadangan terakhir: belum pernah</string>
+    <string name="niro_backup_queued">Cadangan diantrekan. Berjalan di latar belakang saat baterai tidak lemah.</string>
+    <string name="niro_backup_note">Cadangan ditulis ke folder yang Anda pilih lewat pemilih file sistem. Niro menyimpan salinan terbaru dan hanya menghapus file miliknya sendiri.</string>
+
+    <!-- Jaringan per penyedia -->
+    <string name="niro_network_title">Proxy dan header</string>
+    <string name="niro_network_provider">Penyedia</string>
+    <string name="niro_network_proxy_label">Proxy</string>
+    <string name="niro_network_proxy_host">Host</string>
+    <string name="niro_network_proxy_port">Port</string>
+    <string name="niro_network_proxy_type">Jenis</string>
+    <string name="niro_network_headers">Header khusus</string>
+    <string name="niro_network_header_name">Nama header</string>
+    <string name="niro_network_header_secret">Nilai rahasia</string>
+    <string name="niro_network_add_header">Tambah header</string>
+    <string name="niro_network_note">Nilai header hanya ditulis ke penyimpanan kredensial terenkripsi. Layar ini menyimpan rujukan, bukan nilainya.</string>
+    <string name="niro_network_reserved">Nama header dicadangkan, pilih yang lain</string>
+
+    <!-- Diagnostik -->
+    <string name="niro_diagnostics_title">Diagnostik</string>
+    <string name="niro_diagnostics_export">Ekspor bundel teredaksi</string>
+    <string name="niro_diagnostics_note">Bundel memuat versi, fakta perangkat, id penyedia, dan ada tidaknya kredensial. Bundel tidak pernah memuat nilai kredensial, percakapan, atau path file.</string>
+    <string name="niro_diagnostics_saved">Bundel ditulis ke folder yang Anda pilih.</string>
+</resources>

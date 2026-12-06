@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Widget surface. Colours are literal because RemoteViews cannot resolve a theme attribute. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <corners android:radius="20dp" />
+    <solid android:color="@color/niro_widget_surface" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/niro_widget_border" />
+</shape>

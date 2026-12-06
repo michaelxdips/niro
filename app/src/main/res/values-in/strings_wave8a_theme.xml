@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_theme_dynamic_active">Warna dari wallpaper sedang digunakan. Pengaturan preset, aksen khusus, gaya palet, kontras, dan AMOLED tetap tersimpan tetapi tidak diterapkan.</string>
+    <string name="niro_theme_dynamic_inactive">Warna dari wallpaper nonaktif. Pengaturan palet Anda diterapkan.</string>
+    <string name="niro_theme_dynamic_unavailable">Warna dari wallpaper memerlukan Android 12 atau lebih baru. Pengaturan palet Anda diterapkan.</string>
+    <string name="niro_theme_font_imported">Font yang diimpor</string>
+    <string name="niro_theme_font_importing">Memeriksa font…</string>
+    <string name="niro_theme_font_cannot_read">File font tidak dapat dibaca. Font yang digunakan tidak berubah.</string>
+    <string name="niro_theme_font_empty">File font kosong. Font yang digunakan tidak berubah.</string>
+    <string name="niro_theme_font_too_large">Pilih file font dengan ukuran maksimal %1$d MB. Font yang digunakan tidak berubah.</string>
+    <string name="niro_theme_font_unsupported">Pilih font TrueType atau OpenType. Font yang digunakan tidak berubah.</string>
+    <string name="niro_theme_font_invalid">Font ini tidak dapat dimuat. Font yang digunakan tidak berubah.</string>
+    <string name="niro_theme_font_install_failed">Font tidak dapat disimpan. Font yang digunakan tidak berubah.</string>
+</resources>

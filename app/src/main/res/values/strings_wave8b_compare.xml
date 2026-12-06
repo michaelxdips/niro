@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_compare_winner_saving">Saving the answer to the conversation…</string>
+    <string name="niro_compare_winner_saved">Answer added to the conversation.</string>
+    <string name="niro_compare_winner_destination_unavailable">This comparison has no conversation to save to. Open Compare from an existing conversation.</string>
+    <string name="niro_compare_winner_save_failed">The answer could not be saved. Choose an answer to try again.</string>
+    <string name="niro_compare_summary_no_answer">No answers are available to save.</string>
+</resources>

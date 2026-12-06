@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_compare_winner_saving">Menyimpan jawaban ke percakapan…</string>
+    <string name="niro_compare_winner_saved">Jawaban ditambahkan ke percakapan.</string>
+    <string name="niro_compare_winner_destination_unavailable">Tidak ada percakapan untuk menyimpan hasil perbandingan ini. Buka Bandingkan dari percakapan yang sudah ada.</string>
+    <string name="niro_compare_winner_save_failed">Jawaban tidak dapat disimpan. Pilih jawaban untuk mencoba lagi.</string>
+    <string name="niro_compare_summary_no_answer">Tidak ada jawaban yang dapat disimpan.</string>
+</resources>

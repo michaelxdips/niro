@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_tasks_read_error">Rencana tugas tidak dapat dibaca.</string>
+    <string name="niro_compare_loading_choices">Membaca model yang dikonfigurasi</string>
+    <string name="niro_compare_choices_error">Model yang dikonfigurasi tidak dapat dimuat.</string>
+    <string name="niro_compare_no_choices">Belum ada model yang dikonfigurasi. Tambahkan dua model di Pengaturan untuk membandingkan jawabannya.</string>
+    <string name="niro_compare_one_choice">Baru satu model yang dikonfigurasi (%1$s). Tambahkan satu model lagi di Pengaturan untuk membandingkan jawabannya.</string>
+    <string name="niro_analytics_read_error">Data penggunaan yang tersimpan tidak dapat dibaca.</string>
+    <string name="niro_diagnostics_preparing">Mengumpulkan diagnostik</string>
+    <string name="niro_diagnostics_empty">Belum ada bundel yang diekspor. Pilih folder untuk menyimpannya.</string>
+    <string name="niro_diagnostics_collect_error">Bundel diagnostik tidak dapat disiapkan.</string>
+    <string name="niro_diagnostics_writing">Menulis bundel diagnostik</string>
+    <string name="niro_time_now">Baru saja</string>
+    <plurals name="niro_time_minutes_ago">
+        <item quantity="other">%d mnt yang lalu</item>
+    </plurals>
+    <plurals name="niro_time_hours_ago">
+        <item quantity="other">%d jam yang lalu</item>
+    </plurals>
+    <plurals name="niro_time_days_ago">
+        <item quantity="other">%d hari yang lalu</item>
+    </plurals>
+    <string name="niro_time_duration_ms">%1$d md</string>
+    <string name="niro_time_duration_seconds">%1$s dtk</string>
+    <string name="niro_time_duration_minutes">%1$d mnt %2$02d dtk</string>
+    <string name="niro_agent_notification_progress_title">Niro sedang bekerja</string>
+    <string name="niro_agent_notification_progress_text">Menjalankan alat di latar belakang</string>
+    <string name="niro_agent_notification_paused_title">Giliran dijeda</string>
+    <string name="niro_agent_notification_paused_text">Buka Niro untuk melihat giliran yang terhenti.</string>
+    <string name="niro_agent_notification_channel">Proses agen</string>
+    <string name="niro_agent_notification_channel_description">Progres dan pemberitahuan interupsi proses agen di latar belakang.</string>
+</resources>

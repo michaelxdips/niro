@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_prompt_save_failed">Could not save. Your draft is still here.</string>
+</resources>

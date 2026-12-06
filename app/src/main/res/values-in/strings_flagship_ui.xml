@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Flagship Empty Canvas & Starter Prompts -->
+    <string name="niro_empty_model_ready">Siap dengan %1$s</string>
+    <string name="niro_empty_choose_model">Pilih model untuk memulai</string>
+    <string name="niro_starter_analyze_title">Analisis dokumen</string>
+    <string name="niro_starter_analyze_prompt">Ringkas temuan utama, risiko, dan tindak lanjut dari dokumen ini:</string>
+    <string name="niro_starter_code_title">Tulis dan debug kode</string>
+    <string name="niro_starter_code_prompt">Bantu saya merancang dan meninjau solusi bersih untuk:</string>
+    <string name="niro_starter_research_title">Ringkasan riset mendalam</string>
+    <string name="niro_starter_research_prompt">Buat ringkasan riset terstruktur yang membandingkan tradeoff dari:</string>
+    <string name="niro_starter_notes_title">Rapikan catatan mentah</string>
+    <string name="niro_starter_notes_prompt">Ubah catatan acak ini menjadi daftar periksa dan rencana kerja:</string>
+
+    <!-- Quick Model & Run Sheet / Toolbar -->
+    <string name="niro_quick_sheet_title">Model &amp; Pengaturan Run</string>
+    <string name="niro_quick_sheet_subtitle">Model aktif, kedalaman penalaran, dan pemakaian token.</string>
+    <string name="niro_quick_sheet_manage_models">Kelola model &amp; penyedia</string>
+    <string name="niro_quick_sheet_mode_label">Mode respons</string>
+    <string name="niro_quick_sheet_usage_header">Pemakaian token</string>
+    <string name="niro_effort_sheet_title">Tingkat penalaran</string>
+    <string name="niro_effort_sheet_subtitle">Atur seberapa dalam Niro berpikir sebelum menjawab.</string>
+    <string name="niro_effort_chip_short">%1$s</string>
+    <string name="niro_effort_max">Maks</string>
+    <string name="niro_effort_max_desc">Kedalaman penalaran maksimal</string>
+    <string name="niro_effort_pill_desc">Tingkat penalaran: %1$s. Ketuk untuk mengatur.</string>
+    <string name="niro_composer_quick_templates">Templat</string>
+    <string name="niro_composer_quick_personas">Persona</string>
+
+    <!-- Thinking & Transcript Actions -->
+    <string name="niro_chat_thinking_elapsed">Berpikir · %1$d dtk</string>
+    <string name="niro_chat_thought_elapsed">Selesai berpikir · %1$d dtk</string>
+    <string name="niro_chat_copied_inline">Disalin</string>
+    <string name="niro_tool_card_copy_output">Salin hasil</string>
+
+    <!-- Unified Drawer & Split-Pane Workspace -->
+    <string name="niro_drawer_group_today">Hari ini</string>
+    <string name="niro_drawer_group_yesterday">Kemarin</string>
+    <string name="niro_drawer_group_week">7 hari terakhir</string>
+    <string name="niro_drawer_group_older">Lebih lama</string>
+    <string name="niro_drawer_theme_studio">Studio Tema</string>
+    <string name="niro_drawer_history_title">Riwayat chat</string>
+    <string name="niro_drawer_close">Tutup laci</string>
+    <string name="niro_rail_files_short">File</string>
+    <string name="niro_rail_brain_short">Otak</string>
+    <string name="niro_split_handle_desc">Ubah ukuran panel ruang kerja</string>
+    <string name="niro_panel_workspace_title">Ruang Kerja</string>
+    <string name="niro_panel_subagent_short">Agen</string>
+
+    <!-- Tactile Settings, Sliders & Live Theme Studio -->
+    <string name="niro_theme_preset_evergreen_short">Evergreen</string>
+    <string name="niro_theme_preset_warm_paper_short">Kertas Hangat</string>
+    <string name="niro_theme_preset_obsidian_short">Obsidian</string>
+    <string name="niro_theme_shape_balanced_short">Seimbang</string>
+    <string name="niro_theme_shape_soft_short">Lembut</string>
+    <string name="niro_theme_shape_crisp_short">Tegas</string>
+    <string name="niro_appearance_auto_short">Otomatis</string>
+    <string name="niro_language_id_short">Indonesia</string>
+    <string name="niro_theme_live_preview_header">Pratinjau langsung</string>
+    <string name="niro_theme_preview_user_msg">Bandingkan tabel Markdown dan kontras kode pada palet ini.</string>
+    <string name="niro_theme_preview_assistant_msg">Menampilkan palet %1$s, sudut %2$s, dan kontras teks aktif.</string>
+    <string name="niro_theme_preview_thinking">Penalaran · Aktif</string>
+    <string name="niro_theme_curated_swatches">Pilihan warna cepat</string>
+    <string name="niro_theme_contrast_badge">%1$d%%</string>
+    <string name="niro_theme_wcag_ok">Lolos WCAG AA</string>
+    <string name="niro_theme_wcag_warn">Kontras di bawah ambang AA</string>
+    <string name="niro_swatch_evergreen">Evergreen</string>
+    <string name="niro_swatch_moss">Lumut</string>
+    <string name="niro_swatch_teal">Teal Ardesia</string>
+    <string name="niro_swatch_terracotta">Terakota</string>
+    <string name="niro_swatch_amber">Kuning Hangat</string>
+    <string name="niro_swatch_indigo">Nila Tinta</string>
+    <string name="niro_swatch_plum">Plum Studio</string>
+    <string name="niro_swatch_graphite">Grafit</string>
+    <string name="niro_generation_temp_default">Gunakan suhu bawaan penyedia</string>
+    <string name="niro_generation_temp_default_desc">Biarkan suhu dikendalikan oleh penyedia model.</string>
+    <string name="niro_generation_temp_precise">Presisi 0.20</string>
+    <string name="niro_generation_temp_balanced">Seimbang 0.70</string>
+    <string name="niro_generation_temp_creative">Kreatif 1.20</string>
+    <string name="niro_generation_tokens_default">Gunakan batas token bawaan penyedia</string>
+    <string name="niro_generation_tokens_default_desc">Izinkan model aktif menentukan panjang jawaban bawaannya.</string>
+    <string name="niro_generation_tokens_exact_toggle">Nilai token eksak</string>
+    <string name="niro_generation_tokens_badge">%1$s token</string>
+    <string name="niro_backup_interval_badge">%1$dj</string>
+    <string name="niro_backup_keep_badge">%1$d salinan</string>
+    <string name="niro_backup_interval_title">Frekuensi cadangan</string>
+    <string name="niro_backup_keep_title">Salinan disimpan</string>
+    <string name="niro_settings_status_header">Status workspace</string>
+    <string name="niro_settings_status_theme">Tema: %1$s</string>
+    <string name="niro_settings_status_local_off">AI Lokal: NONAKTIF</string>
+    <string name="niro_settings_status_local_on">AI Lokal: AKTIF</string>
+    <string name="niro_settings_status_lan_off">Web UI LAN: NONAKTIF</string>
+    <string name="niro_settings_status_lan_on">Web UI LAN: AKTIF</string>
+    <string name="niro_settings_customize_theme">Ubah tampilan</string>
+    <string name="niro_settings_theme_short">Tema</string>
+    <string name="niro_status_running_tools">Menjalankan %1$s</string>
+    <string name="niro_canvas_open_failed">Tidak dapat membuka kanvas: %1$s</string>
+    <string name="niro_local_remove_confirm_title">Hapus model lokal</string>
+    <string name="niro_local_remove_confirm_body">Hapus salinan %1$s yang diimpor dari Niro? File asli di perangkat tetap aman.</string>
+
+    <!-- Voice & Approvals -->
+    <string name="niro_voice_title">Suara</string>
+    <string name="niro_voice_mode_whisper">Whisper (BYOK)</string>
+    <string name="niro_voice_mode_device">Di perangkat</string>
+    <string name="niro_voice_close_desc">Tutup mode suara</string>
+    <string name="niro_voice_dismiss">Tutup</string>
+    <string name="niro_voice_stop_listening_desc">Berhenti mendengarkan</string>
+    <string name="niro_voice_start_listening_desc">Mulai mendengarkan</string>
+    <string name="niro_voice_stop_speaking">Berhenti membaca</string>
+    <string name="niro_voice_read_last">Baca terakhir</string>
+    <string name="niro_voice_status_idle">Ketuk mikrofon untuk berbicara</string>
+    <string name="niro_voice_status_listening">Mendengarkan. Ketuk berhenti jika selesai.</string>
+    <string name="niro_voice_status_recording">Merekam. Ketuk berhenti untuk transkripsi.</string>
+    <string name="niro_voice_status_transcribing">Mentranskripsi...</string>
+    <string name="niro_voice_status_speaking">Membaca jawaban. Ketuk berhenti untuk memotong.</string>
+    <string name="niro_voice_status_error">Suara berhenti. Lihat detail di bawah.</string>
+    <string name="niro_voice_mic_denied">Izin mikrofon nonaktif, jadi input suara tidak dapat dimulai. Draf tetap aman.</string>
+
+    <!-- Notifications & Background Tasks -->
+    <string name="niro_approval_channel_name">Persetujuan alat</string>
+    <string name="niro_approval_channel_desc">Pemanggilan alat menunggu persetujuan Anda</string>
+    <string name="niro_approval_title">Niro ingin menjalankan %1$s</string>
+    <string name="niro_approval_public_text">Izinkan sekali atau tolak</string>
+    <string name="niro_approval_allow_once">Izinkan sekali</string>
+    <string name="niro_approval_deny">Tolak</string>
+    <string name="niro_approval_refused_title">Persetujuan tidak diterapkan</string>
+    <string name="niro_lan_timeout_notice">Web UI LAN berhenti karena mencapai batas waktu layanan latar belakang Android.</string>
+    <string name="niro_schedule_channel_name">Tugas terjadwal</string>
+    <string name="niro_schedule_channel_desc">Notifikasi selesai atau gagal untuk tugas terjadwal</string>
+    <string name="niro_schedule_done_title">Tugas terjadwal selesai</string>
+    <string name="niro_schedule_done_text">Tugas menyelesaikan eksekusi di latar belakang.</string>
+    <string name="niro_schedule_fail_title">Tugas terjadwal perlu perhatian</string>
+    <string name="niro_schedule_fail_text">Eksekusi gagal diselesaikan dan akan dicoba ulang.</string>
+
+    <!-- UI-11 Material 3 Expressive Overhaul -->
+    <string name="niro_analytics_cost_unavailable_short">--</string>
+    <string name="niro_analytics_empty_title">Belum ada pemakaian penyedia</string>
+    <string name="niro_analytics_empty_desc">Jumlah token dan estimasi biaya muncul di sini setelah penyedia melaporkannya.</string>
+    <string name="niro_code_lines_count">%1$d baris</string>
+    <string name="niro_theme_preview_code_sample">palet = &quot;%1$s&quot;</string>
+    <string name="niro_rail_section_workspace">Ruang Kerja</string>
+    <string name="niro_rail_new_chat">Chat baru</string>
+
+    <!-- UI-12 Ruthless Minimalism & Zero Duplication -->
+    <string name="niro_starter_analyze_subtitle">Temuan &amp; risiko</string>
+    <string name="niro_starter_code_subtitle">Rancang &amp; tinjau</string>
+    <string name="niro_starter_research_subtitle">Bandingkan opsi</string>
+    <string name="niro_starter_notes_subtitle">Daftar rencana</string>
+    <string name="niro_analytics_overview">Ringkasan</string>
+    <string name="niro_theme_custom_hex_title">Warna hex kustom</string>
+    <string name="niro_theme_custom_hex_desc">Masukkan kode hex RGB 6 digit</string>
+    <string name="niro_theme_reset_preset">Kembalikan preset</string>
+    <string name="niro_toolbar_select_model_short">Model</string>
+    <string name="niro_mode_picker_title">Mode respons</string>
+    <string name="niro_mode_picker_desc">Mode respons: %1$s. Ketuk dua kali untuk mengganti</string>
+    <string name="niro_panel_picker_desc">Panel ruang kerja: %1$s. Ketuk dua kali untuk mengganti</string>
+</resources>

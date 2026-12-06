@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  One provider serves two needs, so the app declares exactly one FileProvider authority.
+
+  camera_cache is the only writable area granted to the camera app, and only for the duration of the
+  capture intent. tool_sandbox is shared read-only by contract: ArtifactDelivery re-validates every
+  path against the sandbox root before handing a URI out, so a swapped symlink cannot redirect a grant.
+-->
+<paths>
+    <cache-path name="camera_cache" path="camera/" />
+    <files-path name="tool_sandbox" path="tool-sandbox/" />
+</paths>

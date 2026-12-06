@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_prompt_save_failed">Tidak dapat menyimpan. Draf Anda masih ada.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_lan_status_starting">Starting HTTPS server…</string>
+    <string name="niro_lan_failed_foreground">Android did not start the foreground service. The server is not listening.</string>
+    <string name="niro_lan_failed_bind">Could not open this port. Check whether another app is using it, or choose another port.</string>
+    <string name="niro_lan_failed_listener">Could not start the HTTPS server.</string>
+    <string name="niro_lan_failed_settings">Could not update LAN settings.</string>
+    <string name="niro_lan_refused_config">The saved LAN settings are invalid. Check the port.</string>
+    <string name="niro_lan_notification_channel">Shown while the LAN server is starting or listening.</string>
+    <string name="niro_lan_notification_failed">LAN access did not start</string>
+    <string name="niro_lan_port_requires_stop">Stop the server before saving a new port.</string>
+    <string name="niro_lan_port_invalid">Enter a port from 1024 to 65535.</string>
+    <string name="niro_lan_address_unavailable">No address to share.</string>
+    <string name="niro_layer2_ssh_empty_title">No SSH hosts configured</string>
+    <string name="niro_layer2_ssh_empty_setup">This screen cannot add a host, save a host key pin, or set up credentials.</string>
+    <string name="niro_layer2_ssh_empty_no_transport">SSH connections are unavailable in this build.</string>
+    <string name="niro_local_settings_error">Could not read or update local model settings.</string>
+</resources>

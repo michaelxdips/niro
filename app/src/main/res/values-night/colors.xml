@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NiroDark.background from ui/theme/Color.kt. The window is painted before Compose exists, so
+         this value has to match the canvas or a dark launch flashes the light platform window. -->
+    <color name="niro_window_background">#FF101510</color>
+</resources>

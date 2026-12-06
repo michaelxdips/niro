@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_memory_notes_changed">Daftar catatan berubah. Periksa daftar terbaru sebelum mencoba lagi.</string>
+    <string name="niro_memory_notes_full">Dokumen ini penuh. Hapus satu catatan sebelum menambah catatan baru.</string>
+    <string name="niro_memory_write_failed">Perubahan pada catatan ini tidak dapat disimpan.</string>
+    <string name="niro_memory_read_failed">Dokumen ini tidak dapat dibaca. Pilih lagi untuk mencoba ulang.</string>
+    <string name="niro_memory_edit_stale_header">Edit catatan belum disimpan</string>
+    <string name="niro_memory_edit_stale_hint">Daftar berubah saat Anda mengedit. Salin draf jika perlu, lalu buka kembali catatannya.</string>
+    <string name="niro_routing_policy_rejected">Tidak tersimpan. Kebijakan perutean yang tersimpan tidak berubah.</string>
+    <string name="niro_rag_saved_status">Tersimpan: %1$s</string>
+    <string name="niro_rag_unsaved_changes">Perubahan belum disimpan</string>
+    <string name="niro_rag_configured_unverified">Embedding dikonfigurasi: %1$s di %2$s. Koneksi dan kredensial belum diperiksa di sini.</string>
+    <string name="niro_provider_catalog_failed">Daftar penyedia tidak dapat dimuat.</string>
+    <string name="niro_provider_catalog_retry">Coba lagi</string>
+    <string name="niro_provider_models_loading">Memuat model…</string>
+    <string name="niro_provider_models_load_failed">Daftar model untuk penyedia ini tidak dapat dimuat.</string>
+    <string name="niro_provider_discovery_unavailable">Penemuan model tidak tersedia untuk penyedia ini.</string>
+    <string name="niro_provider_discovery_failed">Model tidak dapat diambil dari penyedia ini.</string>
+    <string name="niro_provider_discovery_success">%1$d model ditemukan.</string>
+    <string name="niro_provider_models_edit_failed">Daftar model tidak dapat diperbarui.</string>
+    <string name="niro_provider_model_already_listed">Model tersebut sudah ada di daftar.</string>
+    <string name="niro_provider_model_added">%1$s ditambahkan.</string>
+    <string name="niro_provider_key_removed">Kunci API dihapus.</string>
+    <string name="niro_provider_key_saved">Kunci API disimpan dengan aman.</string>
+    <string name="niro_provider_model_activated">Model aktif diperbarui.</string>
+    <string name="niro_backup_status_running">Pencadangan sedang berjalan…</string>
+    <string name="niro_backup_status_enqueued">Pencadangan diantrekan, menunggu kondisi baterai.</string>
+    <string name="niro_backup_status_succeeded">Pencadangan manual terakhir berhasil.</string>
+    <string name="niro_backup_status_failed">Pencadangan gagal: %1$s</string>
+    <string name="niro_backup_status_failed_generic">Pencadangan gagal.</string>
+    <string name="niro_backup_status_cancelled">Pencadangan dibatalkan.</string>
+    <string name="niro_search_err_invalid_endpoint">endpoint harus berupa URL http atau https</string>
+</resources>

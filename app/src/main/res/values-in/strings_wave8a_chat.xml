@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="niro_chat_open_history">Buka riwayat obrolan</string>
+    <string name="niro_chat_budget_paused">Dijeda karena batas langkah tercapai</string>
+    <string name="niro_chat_budget_paused_queued">Dijeda karena batas langkah tercapai · %1$d dalam antrean</string>
+    <string name="niro_tool_confirm_allow_always">Selalu izinkan</string>
+    <string name="niro_tool_confirm_scope_always">Permintaan ini akan dijalankan dan izin untuk permintaan berikutnya dari %1$s akan disimpan. Anda bisa mencabutnya di Pengaturan pada bagian Izin alat.</string>
+    <string name="niro_tool_confirm_scope_once">Ini hanya menjalankan satu permintaan ini untuk %1$s dan tidak menyimpan izin untuk pemanggilan berikutnya.</string>
+    <string name="niro_tool_confirm_raw_empty">Tidak ada argumen.</string>
+</resources>
