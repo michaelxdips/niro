@@ -14,6 +14,7 @@ import com.niro.core.tools.ToolExecutor
 import com.niro.core.tools.ToolRegistry
 import com.niro.core.tools.ToolRoundRunner
 import java.io.File
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -66,9 +67,9 @@ class AllowOnceRegressionTest {
             conversationId = activeConversationId,
         )
         val gate = PendingApprovalGate()
-        val posted = mutableListOf<PendingApproval>()
-        val cancelled = mutableListOf<String>()
-        val refused = mutableListOf<Pair<String, String>>()
+        val posted = CopyOnWriteArrayList<PendingApproval>()
+        val cancelled = CopyOnWriteArrayList<String>()
+        val refused = CopyOnWriteArrayList<Pair<String, String>>()
         val coordinator = ToolApprovalCoordinator(
             gate = gate,
             authorizationProvider = { auth },

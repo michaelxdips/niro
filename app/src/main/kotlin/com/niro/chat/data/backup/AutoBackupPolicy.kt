@@ -157,6 +157,16 @@ object BackupRetention {
         return "$PREFIX${format.format(Date(epochMs))}$SUFFIX"
     }
 
+    fun uniqueFileNameFor(epochMs: Long, discriminator: String): String {
+        val format = SimpleDateFormat("yyyyMMdd'T'HHmmss'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        val cleanDiscriminator = discriminator.filter { it.isLetterOrDigit() }.take(16).ifEmpty { "1" }
+        val maxStampPrefix = MAX_NAME_LENGTH - PREFIX.length - 1 - cleanDiscriminator.length - SUFFIX.length
+        val stamp = format.format(Date(epochMs)).take(maxStampPrefix.coerceAtLeast(1))
+        return "$PREFIX${stamp}-${cleanDiscriminator}$SUFFIX"
+    }
+
     /** True when [name] is a file this feature created, not a user file that happens to be nearby. */
     fun isOurs(name: String): Boolean =
         name.length <= MAX_NAME_LENGTH &&
@@ -164,12 +174,32 @@ object BackupRetention {
             name.endsWith(SUFFIX) &&
             name.removePrefix(PREFIX).removeSuffix(SUFFIX).isNotEmpty()
 
-    /** Files to delete, oldest first. Never returns the newest [keepCopies] names. */
-    fun expired(existing: List<BackupFile>, keepCopies: Int): List<BackupFile> {
+    /**
+     * Files to delete, oldest first.
+     *
+     * Never deletes any file named in [protectedNames] and always keeps at least [keepCopies]
+     * surviving backups across protected and newest unprotected files.
+     */
+    fun expired(
+        existing: List<BackupFile>,
+        keepCopies: Int,
+        protectedNames: Set<String> = emptySet(),
+    ): List<BackupFile> {
         val keep = keepCopies.coerceIn(1, AutoBackupSettings.MAX_COPIES)
-        return existing
+        val sorted = existing
             .filter { isOurs(it.name) }
-            .sortedByDescending { it.lastModifiedMs }
-            .drop(keep)
+            .sortedWith(compareByDescending<BackupFile> { it.lastModifiedMs }.thenByDescending { it.name })
+        val protectedCount = sorted.count { it.name in protectedNames }
+        var extraToKeep = (keep - protectedCount).coerceAtLeast(0)
+        return sorted.filter { file ->
+            if (file.name in protectedNames) {
+                false
+            } else if (extraToKeep > 0) {
+                extraToKeep--
+                false
+            } else {
+                true
+            }
+        }
     }
 }

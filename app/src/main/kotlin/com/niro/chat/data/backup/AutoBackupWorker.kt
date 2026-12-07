@@ -12,10 +12,151 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.niro.chat.NiroApplication
+import com.niro.chat.data.portability.DuplicatePolicy
+import com.niro.chat.data.portability.ImportPlan
+import com.niro.chat.data.portability.PortableArchiveCodec
+import com.niro.chat.data.portability.PortableImportRules
 import com.niro.chat.data.portability.PortableTransfer
 import com.niro.chat.data.portability.RoomPortableChatStore
+import com.niro.chat.data.portability.StoredIds
 import java.io.File
+import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+data class BackupDocument(
+    val name: String,
+    val handle: String,
+    val lastModifiedMs: Long,
+)
+
+interface BackupStorage {
+    suspend fun write(name: String, text: String): Result<String>
+    suspend fun read(handle: String, maxBytes: Long): Result<String>
+    suspend fun delete(handle: String): Boolean
+    suspend fun list(): List<BackupDocument>
+}
+
+class SafBackupStorage(
+    private val writer: SafBackupWriter,
+    private val treeUri: Uri,
+) : BackupStorage {
+
+    override suspend fun write(name: String, text: String): Result<String> =
+        writer.write(treeUri, name, text).map { it.toString() }
+
+    override suspend fun read(handle: String, maxBytes: Long): Result<String> =
+        writer.read(Uri.parse(handle), maxBytes)
+
+    override suspend fun delete(handle: String): Boolean =
+        writer.delete(Uri.parse(handle))
+
+    override suspend fun list(): List<BackupDocument> =
+        writer.list(treeUri).map { doc ->
+            BackupDocument(
+                name = doc.name,
+                handle = doc.uri.toString(),
+                lastModifiedMs = doc.lastModifiedMs,
+            )
+        }
+}
+
+object AutoBackupCoordinator {
+    val mutex: Mutex = Mutex()
+}
+
+sealed interface AutoBackupOutcome {
+    data class Succeeded(
+        val handle: String,
+        val fileName: String,
+        val prunedNames: List<String>,
+    ) : AutoBackupOutcome
+
+    data class Failed(val message: String) : AutoBackupOutcome
+}
+
+object AutoBackupPipeline {
+
+    suspend fun run(
+        store: AutoBackupStore,
+        storage: BackupStorage,
+        keepCopies: Int,
+        exportText: suspend () -> String,
+        nowEpochMs: () -> Long = System::currentTimeMillis,
+        discriminator: () -> String = { UUID.randomUUID().toString().replace("-", "").take(8) },
+        mutex: Mutex = AutoBackupCoordinator.mutex,
+    ): AutoBackupOutcome = mutex.withLock {
+        val exported = try {
+            exportText()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            val message = error.message ?: "Export failed."
+            store.recordBackupFailure(message)
+            return@withLock AutoBackupOutcome.Failed(message)
+        }
+
+        val expectedArchive = when (val decoded = PortableArchiveCodec.decode(exported)) {
+            is PortableArchiveCodec.DecodeResult.Decoded -> decoded.archive
+            is PortableArchiveCodec.DecodeResult.Rejected -> {
+                val message = decoded.rejection.userMessage
+                store.recordBackupFailure(message)
+                return@withLock AutoBackupOutcome.Failed(message)
+            }
+        }
+
+        val now = nowEpochMs()
+        val fileName = BackupRetention.uniqueFileNameFor(now, discriminator())
+        val handle = storage.write(fileName, exported).getOrElse { error ->
+            val message = error.message ?: "Backup write failed."
+            store.recordBackupFailure(message)
+            return@withLock AutoBackupOutcome.Failed(message)
+        }
+
+        val readBack = storage.read(handle, PortableArchiveCodec.MAX_ARCHIVE_BYTES).getOrElse { error ->
+            storage.delete(handle)
+            val message = error.message ?: "Backup verification read failed."
+            store.recordBackupFailure(message)
+            return@withLock AutoBackupOutcome.Failed(message)
+        }
+
+        val verified = when (val decoded = PortableArchiveCodec.decode(readBack)) {
+            is PortableArchiveCodec.DecodeResult.Decoded -> {
+                val plan = PortableImportRules.plan(decoded.archive, StoredIds.EMPTY, DuplicatePolicy.REFUSE)
+                plan is ImportPlan.Write && decoded.archive == expectedArchive
+            }
+            is PortableArchiveCodec.DecodeResult.Rejected -> false
+        }
+
+        if (!verified) {
+            storage.delete(handle)
+            val message = "Written backup failed integrity verification."
+            store.recordBackupFailure(message)
+            return@withLock AutoBackupOutcome.Failed(message)
+        }
+
+        val documents = storage.list()
+        val byName = documents.associateBy { it.name }
+        val expired = BackupRetention.expired(
+            existing = documents.map { BackupFile(it.name, it.lastModifiedMs) },
+            keepCopies = keepCopies,
+            protectedNames = setOf(fileName),
+        )
+        val prunedNames = expired.mapNotNull { candidate ->
+            val doc = byName[candidate.name] ?: return@mapNotNull null
+            if (storage.delete(doc.handle)) doc.name else null
+        }
+
+        store.recordBackupSuccess(now)
+        AutoBackupOutcome.Succeeded(
+            handle = handle,
+            fileName = fileName,
+            prunedNames = prunedNames,
+        )
+    }
+}
 
 /**
  * One scheduled backup run.
@@ -49,24 +190,22 @@ class AutoBackupWorker(
             return failBackup(store, "The conversation database could not be opened.")
         }
         val version = packageVersion()
-        val export = runCatching {
-            PortableTransfer(
-                store = RoomPortableChatStore(application.container.database),
-                appVersionName = version.first,
-                appVersionCode = version.second,
-            ).export()
-        }.getOrElse { error ->
-            return failBackup(store, error.message ?: "Export failed.")
+        val outcome = AutoBackupPipeline.run(
+            store = store,
+            storage = SafBackupStorage(SafBackupWriter(application.contentResolver), treeUri),
+            keepCopies = settings.keepCopies,
+            exportText = {
+                PortableTransfer(
+                    store = RoomPortableChatStore(application.container.database),
+                    appVersionName = version.first,
+                    appVersionCode = version.second,
+                ).export()
+            },
+        )
+        return when (outcome) {
+            is AutoBackupOutcome.Succeeded -> Result.success(workDataOf(KEY_DOCUMENT to outcome.handle))
+            is AutoBackupOutcome.Failed -> Result.failure(workDataOf(KEY_ERROR to outcome.message))
         }
-        val now = System.currentTimeMillis()
-        val writer = SafBackupWriter(application.contentResolver)
-        val written = writer.write(treeUri, BackupRetention.fileNameFor(now), export)
-            .getOrElse { error ->
-                return failBackup(store, error.message ?: "Backup write failed.")
-            }
-        writer.prune(treeUri, settings.keepCopies)
-        store.recordBackupSuccess(now)
-        return Result.success(workDataOf(KEY_DOCUMENT to written.toString()))
     }
 
     private fun failBackup(store: AutoBackupStore, message: String): Result {

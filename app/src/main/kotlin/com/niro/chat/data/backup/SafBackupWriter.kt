@@ -3,6 +3,9 @@ package com.niro.chat.data.backup
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import com.niro.chat.data.portability.PortableArchiveCodec
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets
 
 /**
  * Writes and prunes backup files inside a SAF tree the user picked.
@@ -54,22 +57,60 @@ class SafBackupWriter(private val resolver: ContentResolver) {
             "application/json",
             name,
         ) ?: error("the folder refused to create $name")
-        val stream = resolver.openOutputStream(created, "wt")
-            ?: error("the folder refused to open $name for writing")
-        stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }
-        created
+        try {
+            val stream = resolver.openOutputStream(created, "wt")
+                ?: error("the folder refused to open $name for writing")
+            stream.use { output ->
+                output.write(text.toByteArray(Charsets.UTF_8))
+                output.flush()
+            }
+            created
+        } catch (failure: Throwable) {
+            runCatching { delete(created) }
+            throw failure
+        }
     }.recoverCatching { error ->
         throw IllegalStateException(error.message ?: "backup write failed")
+    }
+
+    /** Bounded read for read-back verification before pruning or recording success. */
+    fun read(
+        uri: Uri,
+        maxBytes: Long = PortableArchiveCodec.MAX_ARCHIVE_BYTES,
+    ): Result<String> = runCatching {
+        val stream = resolver.openInputStream(uri)
+            ?: error("the backup file could not be reopened for verification")
+        stream.use { input ->
+            val bytes = ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                if (total > maxBytes) {
+                    error("the written backup exceeds $maxBytes bytes")
+                }
+                bytes.write(buffer, 0, count)
+            }
+            String(bytes.toByteArray(), StandardCharsets.UTF_8)
+        }
+    }.recoverCatching { error ->
+        throw IllegalStateException(error.message ?: "backup read-back failed")
     }
 
     fun delete(uri: Uri): Boolean = runCatching { DocumentsContract.deleteDocument(resolver, uri) }
         .getOrDefault(false)
 
     /** Deletes only our own files beyond the retention window; returns the names removed. */
-    fun prune(treeUri: Uri, keepCopies: Int): List<String> {
+    fun prune(
+        treeUri: Uri,
+        keepCopies: Int,
+        protectedNames: Set<String> = emptySet(),
+    ): List<String> {
         val documents = list(treeUri).map { BackupFile(it.name, it.lastModifiedMs) to it }
         val byName = documents.toMap()
-        return BackupRetention.expired(documents.map { it.first }, keepCopies).mapNotNull { expired ->
+        return BackupRetention.expired(documents.map { it.first }, keepCopies, protectedNames).mapNotNull { expired ->
             val document = byName[expired] ?: return@mapNotNull null
             if (delete(document.uri)) document.name else null
         }

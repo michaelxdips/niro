@@ -76,13 +76,18 @@ class PortableTransfer(
                     "${PortableArchiveCodec.MAX_MESSAGES}. Nothing was exported.",
             )
         }
-        return PortableArchive(
+        val archive = PortableArchive(
             formatVersion = PortableArchiveCodec.FORMAT_VERSION,
             exportedAtEpochMs = nowEpochMs(),
             appVersionName = appVersionName,
             appVersionCode = appVersionCode,
             conversations = conversations,
         )
+        when (val planned = PortableImportRules.plan(archive, StoredIds.EMPTY, DuplicatePolicy.REFUSE)) {
+            is ImportPlan.Write -> Unit
+            is ImportPlan.Rejected -> throw PortableExportRejected(planned.rejection.userMessage)
+        }
+        return archive
     }
 
     suspend fun import(text: String, policy: DuplicatePolicy = DuplicatePolicy.REFUSE): PortableImportResult {

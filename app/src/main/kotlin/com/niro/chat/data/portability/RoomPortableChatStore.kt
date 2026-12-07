@@ -23,10 +23,10 @@ class RoomPortableChatStore(private val database: ChatDatabase) : PortableChatSt
 
     private val dao: ChatDao get() = database.chatDao()
 
-    override suspend fun snapshot(): List<PortableConversation> {
+    override suspend fun snapshot(): List<PortableConversation> = database.withTransaction {
         val messagesByConversation = dao.allMessages().groupBy(MessageEntity::conversationId)
         val runsByConversation = dao.allRuns().groupBy(RunEntity::conversationId)
-        return dao.allConversations().map { conversation ->
+        dao.allConversations().map { conversation ->
             PortableConversation(
                 id = conversation.id,
                 title = conversation.title,
@@ -66,11 +66,13 @@ class RoomPortableChatStore(private val database: ChatDatabase) : PortableChatSt
         }
     }
 
-    override suspend fun storedIds(): StoredIds = StoredIds(
-        conversations = dao.conversationIds().toSet(),
-        messages = dao.messageIds().toSet(),
-        runs = dao.runIds().toSet(),
-    )
+    override suspend fun storedIds(): StoredIds = database.withTransaction {
+        StoredIds(
+            conversations = dao.conversationIds().toSet(),
+            messages = dao.messageIds().toSet(),
+            runs = dao.runIds().toSet(),
+        )
+    }
 
     override suspend fun write(conversations: List<PortableConversation>) {
         database.withTransaction {
