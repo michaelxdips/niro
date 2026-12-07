@@ -468,7 +468,10 @@ class AppContainer(private val context: Context) {
             // Cloud BYOK image generation, wired through the active provider and Keystore secret.
             imageGenerator = com.niro.chat.tools.AppImageGenerator(this),
         ),
-    ).also { com.niro.tool.builtin.SkillTools.register(toolRegistry, skillLibrary) }
+    ).also {
+        com.niro.tool.builtin.SkillTools.register(toolRegistry, skillLibrary)
+        com.niro.tool.builtin.OfficeAndDataTools.register(toolRegistry, it)
+    }
 
     /**
      * Resolves the active provider, model and credential on demand.
@@ -603,6 +606,18 @@ class AppContainer(private val context: Context) {
         com.niro.chat.agent.ToolHookEngine(
             baseAuthorization = profiledAutonomy,
         )
+    }
+
+    val studyNotebooks: com.niro.chat.research.StudyNotebookStore by lazy {
+        com.niro.chat.research.StudyNotebookStore(File(context.filesDir, "study-notebooks.json"))
+    }
+
+    val conversationMeta: com.niro.chat.data.ConversationMetaStore by lazy {
+        com.niro.chat.data.ConversationMetaStore(File(context.filesDir, "conversation-meta.json"))
+    }
+
+    val skillPluginRegistry: com.niro.chat.agent.SkillAndPluginRegistry by lazy {
+        com.niro.chat.agent.SkillAndPluginRegistry(File(context.filesDir, "skill-plugins.json"))
     }
 
     fun currentQualityProfile(): com.niro.chat.data.QualityTierProfile {
