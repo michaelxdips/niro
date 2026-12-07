@@ -138,6 +138,8 @@ class DenyFirstAuthorization(
         val DEFAULT_ALWAYS_CONFIRM_TOOLS = setOf(
             "termux_exec",
             "ssh_exec",
+            "runner_start_session",
+            "runner_run_tests",
         )
 
         /** Paths and names that no mode and no grant may ever open. */
