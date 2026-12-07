@@ -46,6 +46,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import com.niro.chat.R
+import com.niro.chat.agent.GoalAndBudgetController
+import com.niro.chat.agent.GoalStatus
+import com.niro.chat.agent.PersistentGoalRecord
+import com.niro.chat.agent.WorkflowDagEngine
+import com.niro.chat.agent.WorkflowRunRecord
+import com.niro.chat.agent.WorkflowRunStatus
 import com.niro.chat.remote.DesktopRunnerManager
 import com.niro.chat.remote.RunnerRunRecord
 import com.niro.chat.remote.RunnerTerminalStatus
@@ -92,6 +98,8 @@ fun TasksScreen(
     modifier: Modifier = Modifier,
     desktopRunners: DesktopRunnerManager? = null,
     deepResearch: DeepResearchEngine? = null,
+    goalController: GoalAndBudgetController? = null,
+    workflowEngine: WorkflowDagEngine? = null,
 ) {
     var refreshToken by remember(sandboxRoot) { mutableIntStateOf(0) }
     var plan by remember(sandboxRoot, refreshToken) { mutableStateOf<Result<List<String>>?>(null) }
@@ -99,6 +107,12 @@ fun TasksScreen(
         MutableStateFlow(emptyList())
     }).collectAsState()
     val researchJobs by (deepResearch?.jobs ?: remember {
+        MutableStateFlow(emptyList())
+    }).collectAsState()
+    val goals by (goalController?.goals ?: remember {
+        MutableStateFlow(emptyList())
+    }).collectAsState()
+    val workflows by (workflowEngine?.workflows ?: remember {
         MutableStateFlow(emptyList())
     }).collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -191,7 +205,7 @@ fun TasksScreen(
                     NiroLoading(label = stringResource(R.string.niro_tasks_loading))
                 }
 
-                current.isFailure && runnerSessions.isEmpty() && researchJobs.isEmpty() -> Box(centered) {
+                current.isFailure && runnerSessions.isEmpty() && researchJobs.isEmpty() && goals.isEmpty() && workflows.isEmpty() -> Box(centered) {
                     NiroErrorBanner(
                         message = stringResource(R.string.niro_tasks_read_error),
                         modifier = Modifier.padding(NiroSpacing.lg).niroLiveRegion(),
@@ -199,7 +213,7 @@ fun TasksScreen(
                     )
                 }
 
-                items.isEmpty() && runnerSessions.isEmpty() && researchJobs.isEmpty() -> Column(
+                items.isEmpty() && runnerSessions.isEmpty() && researchJobs.isEmpty() && goals.isEmpty() && workflows.isEmpty() -> Column(
                     centered.padding(NiroSpacing.lg),
                     verticalArrangement = Arrangement.Top,
                 ) {
@@ -307,6 +321,43 @@ fun TasksScreen(
                                     scope.launch {
                                         manager.requestStop(record.runId)
                                             .onFailure { snackbar.showSnackbar(it.message ?: "Stop request failed.") }
+                                    }
+                                },
+                            )
+                        }
+                    }
+
+                    if (goals.isNotEmpty()) {
+                        item {
+                            NiroGroupHeader(text = stringResource(R.string.niro_tasks_goals_header))
+                        }
+                        items(goals.asReversed(), key = { it.goalId }) { goal ->
+                            PersistentGoalCard(
+                                goal = goal,
+                                onPause = { goalController?.pause(goal.goalId) },
+                                onResume = { goalController?.resume(goal.goalId) },
+                                onStop = { goalController?.stop(goal.goalId) },
+                            )
+                        }
+                    }
+
+                    if (workflows.isNotEmpty()) {
+                        item {
+                            NiroGroupHeader(text = stringResource(R.string.niro_tasks_workflows_header))
+                        }
+                        items(workflows.asReversed(), key = { it.workflowId }) { wf ->
+                            WorkflowDagReviewCard(
+                                workflow = wf,
+                                onApproveReview = { stepId ->
+                                    val engine = workflowEngine ?: return@WorkflowDagReviewCard
+                                    scope.launch {
+                                        engine.approveReviewStep(wf.workflowId, stepId, approved = true)
+                                    }
+                                },
+                                onRejectReview = { stepId ->
+                                    val engine = workflowEngine ?: return@WorkflowDagReviewCard
+                                    scope.launch {
+                                        engine.approveReviewStep(wf.workflowId, stepId, approved = false)
                                     }
                                 },
                             )
@@ -483,6 +534,108 @@ private fun DesktopRunReviewCard(
                     onClick = onStop,
                     enabled = !record.stopping && !record.isTerminal,
                 )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun PersistentGoalCard(
+    goal: PersistentGoalRecord,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onStop: () -> Unit,
+) {
+    NiroGroupCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(NiroSpacing.lg)
+                .testTag("tasks.goal.${goal.goalId}"),
+            verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+        ) {
+            Text(
+                text = goal.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(
+                    R.string.niro_tasks_goal_summary,
+                    goal.status.name,
+                    goal.usedTokens,
+                    goal.maxTokens,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (goal.status == GoalStatus.PAUSED_BUDGET) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            )
+            if (goal.status == GoalStatus.ACTIVE || goal.status == GoalStatus.PAUSED_USER || goal.status == GoalStatus.PAUSED_BUDGET) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+                ) {
+                    if (goal.status == GoalStatus.ACTIVE) {
+                        NiroTonalButton(text = stringResource(R.string.niro_tasks_goal_pause), onClick = onPause)
+                    } else {
+                        NiroTonalButton(text = stringResource(R.string.niro_tasks_goal_resume), onClick = onResume)
+                    }
+                    NiroTextButton(text = stringResource(R.string.niro_tasks_desktop_stop), onClick = onStop)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WorkflowDagReviewCard(
+    workflow: WorkflowRunRecord,
+    onApproveReview: (String) -> Unit,
+    onRejectReview: (String) -> Unit,
+) {
+    NiroGroupCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(NiroSpacing.lg)
+                .testTag("tasks.workflow.${workflow.workflowId}"),
+            verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+        ) {
+            Text(
+                text = workflow.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(
+                    R.string.niro_tasks_workflow_summary,
+                    workflow.status.name,
+                    workflow.completedSteps.size,
+                    workflow.steps.size,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (workflow.status == WorkflowRunStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            )
+            val reviewStep = workflow.pendingReviewStepId
+            if (workflow.status == WorkflowRunStatus.WAITING_REVIEW && reviewStep != null) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+                ) {
+                    NiroPrimaryButton(
+                        text = stringResource(R.string.niro_tasks_desktop_approve),
+                        onClick = { onApproveReview(reviewStep) },
+                    )
+                    NiroTonalButton(
+                        text = stringResource(R.string.niro_tasks_desktop_deny),
+                        onClick = { onRejectReview(reviewStep) },
+                    )
+                }
             }
         }
     }

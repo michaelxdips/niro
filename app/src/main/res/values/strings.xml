@@ -1099,4 +1099,13 @@
     <string name="niro_tasks_research_summary">%1$d/%2$d sources verified, %3$d supported, %4$d conflicting claims</string>
     <string name="niro_tasks_research_recheck">Recheck sources</string>
     <string name="niro_tasks_research_copy_report">Copy report</string>
+
+    <string name="niro_tasks_goals_header">Goals and budgets</string>
+    <string name="niro_tasks_goal_summary">%1$s (%2$d/%3$d tokens)</string>
+    <string name="niro_tasks_goal_pause">Pause</string>
+    <string name="niro_tasks_goal_resume">Resume</string>
+    <string name="niro_tasks_workflows_header">Workflows</string>
+    <string name="niro_tasks_workflow_summary">%1$s (%2$d/%3$d steps completed)</string>
+    <string name="niro_diagnostics_quality_header">Adaptive quality tier</string>
+    <string name="niro_diagnostics_quality_summary">%1$s tier: max image %2$d px, up to %3$d parallel jobs</string>
 </resources>

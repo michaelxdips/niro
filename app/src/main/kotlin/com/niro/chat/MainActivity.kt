@@ -933,6 +933,8 @@ private fun NiroApp(container: AppContainer, settings: AppSettings) {
                 onBack = { navController.popBackStack() },
                 desktopRunners = container.desktopRunners,
                 deepResearch = container.deepResearch,
+                goalController = container.goalController,
+                workflowEngine = container.workflowEngine,
             )
         }
 

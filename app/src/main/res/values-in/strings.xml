@@ -1099,4 +1099,13 @@
     <string name="niro_tasks_research_summary">%1$d/%2$d sumber terverifikasi, %3$d klaim didukung, %4$d konflik</string>
     <string name="niro_tasks_research_recheck">Periksa ulang sumber</string>
     <string name="niro_tasks_research_copy_report">Salin laporan</string>
+
+    <string name="niro_tasks_goals_header">Tujuan dan anggaran</string>
+    <string name="niro_tasks_goal_summary">%1$s (%2$d/%3$d token)</string>
+    <string name="niro_tasks_goal_pause">Jeda</string>
+    <string name="niro_tasks_goal_resume">Lanjutkan</string>
+    <string name="niro_tasks_workflows_header">Alur kerja</string>
+    <string name="niro_tasks_workflow_summary">%1$s (%2$d/%3$d langkah selesai)</string>
+    <string name="niro_diagnostics_quality_header">Tingkat kualitas adaptif</string>
+    <string name="niro_diagnostics_quality_summary">Tier %1$s: maks gambar %2$d px, hingga %3$d tugas paralel</string>
 </resources>
