@@ -28,7 +28,12 @@ data class McpSyncReport(
 class McpToolSync(
     private val registry: ToolRegistry,
     private val clientFactory: (McpServerConfig, Map<String, String>) -> McpClient = { config, headers ->
-        McpClient(config.name, config.url, headers)
+        McpClient(
+            serverName = config.name,
+            url = config.url,
+            headers = headers,
+            offeredProtocolVersion = McpClient.LATEST_PROTOCOL_VERSION,
+        )
     },
 ) {
 

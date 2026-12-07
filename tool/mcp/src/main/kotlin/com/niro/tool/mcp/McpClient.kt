@@ -1,6 +1,7 @@
 package com.niro.tool.mcp
 
 import com.niro.core.contracts.ToolResult
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -8,9 +9,14 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
+
+class McpUnsupportedVersionException(val version: String) :
+    IllegalStateException("Unsupported MCP protocol version '$version'.")
 
 /** What `initialize` told us about the server. */
 data class McpServerInfo(
@@ -26,19 +32,52 @@ data class McpToolDescriptor(
     val inputSchema: JsonObject?,
 )
 
-/**
- * JSON-RPC client for one MCP server at [url].
- *
- * Lifecycle is `initialize` -> `tools/list` -> `tools/call`, performed on demand: [listTools] and
- * [callTool] both complete the handshake first, so a caller cannot skip it by accident. Nothing here
- * throws out of a public method, every failure is a [Result] or a failed [ToolResult], because an
- * unreachable server must not crash a generation.
- */
+/** One entry of `resources/list`. */
+data class McpResourceDescriptor(
+    val uri: String,
+    val name: String,
+    val description: String = "",
+    val mimeType: String? = null,
+)
+
+data class McpPromptArgument(
+    val name: String,
+    val description: String = "",
+    val required: Boolean = false,
+)
+
+/** One entry of `prompts/list`. */
+data class McpPromptDescriptor(
+    val name: String,
+    val description: String = "",
+    val arguments: List<McpPromptArgument> = emptyList(),
+)
+
+/** Stable SHA-256 fingerprint over sorted tool names + schemas for drift re-consent. */
+object McpToolCatalogFingerprint {
+    fun compute(tools: List<McpToolDescriptor>): String {
+        val canonical = tools
+            .sortedBy { it.name }
+            .joinToString("\n") { tool ->
+                "${tool.name}|${tool.description}|${tool.inputSchema?.toString().orEmpty()}"
+            }
+        return MessageDigest.getInstance("SHA-256")
+            .digest(canonical.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
+    }
+
+    fun hasDrifted(previousFingerprint: String?, currentTools: List<McpToolDescriptor>): Boolean {
+        if (previousFingerprint.isNullOrBlank()) return false
+        return previousFingerprint != compute(currentTools)
+    }
+}
+
 class McpClient(
     val serverName: String,
     val url: String,
     private val headers: Map<String, String> = emptyMap(),
     private val transport: McpTransport = OkHttpMcpTransport(),
+    private val offeredProtocolVersion: String = PROTOCOL_VERSION,
 ) {
     private val nextId = AtomicLong()
     private val handshakeLock = Mutex()
@@ -67,17 +106,128 @@ class McpClient(
         val ready = initialize()
         if (ready.isFailure) return Result.failure(ready.exceptionOrNull()!!)
         return attempt {
-            val result = rpcWithSessionRecovery("tools/list", JsonObject(emptyMap()))
-            (result["tools"] as? JsonArray).orEmpty().mapNotNull { element ->
-                val obj = element as? JsonObject ?: return@mapNotNull null
-                val name = obj["name"].textOrNull() ?: return@mapNotNull null
-                McpToolDescriptor(
-                    name = name,
-                    description = obj["description"].textOrNull().orEmpty(),
-                    inputSchema = obj["inputSchema"] as? JsonObject,
-                )
+            paginate("tools/list") { result ->
+                (result["tools"] as? JsonArray).orEmpty().mapNotNull { element ->
+                    val obj = element as? JsonObject ?: return@mapNotNull null
+                    val name = obj["name"].textOrNull() ?: return@mapNotNull null
+                    McpToolDescriptor(
+                        name = name,
+                        description = obj["description"].textOrNull().orEmpty(),
+                        inputSchema = obj["inputSchema"] as? JsonObject,
+                    )
+                }
             }
         }
+    }
+
+    suspend fun listResources(): Result<List<McpResourceDescriptor>> {
+        val ready = initialize()
+        if (ready.isFailure) return Result.failure(ready.exceptionOrNull()!!)
+        return attempt {
+            paginate("resources/list") { result ->
+                (result["resources"] as? JsonArray).orEmpty().mapNotNull { element ->
+                    val obj = element as? JsonObject ?: return@mapNotNull null
+                    val uri = obj["uri"].textOrNull() ?: return@mapNotNull null
+                    McpResourceDescriptor(
+                        uri = uri,
+                        name = obj["name"].textOrNull() ?: uri,
+                        description = obj["description"].textOrNull().orEmpty(),
+                        mimeType = obj["mimeType"].textOrNull(),
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun readResource(uri: String): Result<String> {
+        val ready = initialize()
+        if (ready.isFailure) return Result.failure(ready.exceptionOrNull()!!)
+        return attempt {
+            val result = rpcWithSessionRecovery("resources/read", buildJsonObject { put("uri", uri) })
+            val contents = (result["contents"] as? JsonArray).orEmpty()
+            contents.joinToString("\n") { entry ->
+                val obj = entry as? JsonObject
+                obj?.get("text").textOrNull()
+                    ?: obj?.get("blob").textOrNull()?.let { "[binary blob: ${it.length} chars base64]" }
+                    ?: entry.toString()
+            }
+        }
+    }
+
+    suspend fun listPrompts(): Result<List<McpPromptDescriptor>> {
+        val ready = initialize()
+        if (ready.isFailure) return Result.failure(ready.exceptionOrNull()!!)
+        return attempt {
+            paginate("prompts/list") { result ->
+                (result["prompts"] as? JsonArray).orEmpty().mapNotNull { element ->
+                    val obj = element as? JsonObject ?: return@mapNotNull null
+                    val name = obj["name"].textOrNull() ?: return@mapNotNull null
+                    val args = (obj["arguments"] as? JsonArray).orEmpty().mapNotNull { argEl ->
+                        val argObj = argEl as? JsonObject ?: return@mapNotNull null
+                        val argName = argObj["name"].textOrNull() ?: return@mapNotNull null
+                        McpPromptArgument(
+                            name = argName,
+                            description = argObj["description"].textOrNull().orEmpty(),
+                            required = (argObj["required"] as? JsonPrimitive)?.booleanOrNull == true,
+                        )
+                    }
+                    McpPromptDescriptor(
+                        name = name,
+                        description = obj["description"].textOrNull().orEmpty(),
+                        arguments = args,
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun getPrompt(name: String, arguments: Map<String, String> = emptyMap()): Result<String> {
+        val ready = initialize()
+        if (ready.isFailure) return Result.failure(ready.exceptionOrNull()!!)
+        return attempt {
+            val params = buildJsonObject {
+                put("name", name)
+                if (arguments.isNotEmpty()) {
+                    putJsonObject("arguments") {
+                        arguments.forEach { (k, v) -> put(k, v) }
+                    }
+                }
+            }
+            val result = rpcWithSessionRecovery("prompts/get", params)
+            val messages = (result["messages"] as? JsonArray).orEmpty()
+            if (messages.isEmpty()) return@attempt result.toString()
+            messages.joinToString("\n") { msg ->
+                val obj = msg as? JsonObject
+                val role = obj?.get("role").textOrNull() ?: "assistant"
+                val contentObj = obj?.get("content") as? JsonObject
+                val text = contentObj?.get("text").textOrNull() ?: obj?.get("content").toString()
+                "[$role] $text"
+            }
+        }
+    }
+
+    private suspend fun <T> paginate(
+        method: String,
+        extract: (JsonObject) -> List<T>,
+    ): List<T> {
+        val out = mutableListOf<T>()
+        val seenCursors = hashSetOf<String>()
+        var cursor: String? = null
+        repeat(MAX_PAGES) {
+            val params = if (cursor == null) {
+                JsonObject(emptyMap())
+            } else {
+                buildJsonObject { put("cursor", cursor!!) }
+            }
+            val result = rpcWithSessionRecovery(method, params)
+            out += extract(result)
+            val next = result["nextCursor"].textOrNull()?.takeIf { it.isNotBlank() } ?: return out
+            if (!seenCursors.add(next)) {
+                error("MCP $method pagination cursor cycle detected at '$next'")
+            }
+            cursor = next
+        }
+        error("MCP $method exceeded MAX_PAGES ($MAX_PAGES)")
     }
 
     /** Calls [remoteName] with an already-rendered JSON object of arguments. Never throws. */
@@ -109,22 +259,26 @@ class McpClient(
     private suspend fun handshake(): McpServerInfo {
         sessionId = null
         val params = buildJsonObject {
-            put("protocolVersion", PROTOCOL_VERSION)
+            put("protocolVersion", offeredProtocolVersion)
             putJsonObject("clientInfo") {
                 put("name", CLIENT_NAME)
                 put("version", CLIENT_VERSION)
             }
-            // No sampling, roots, or elicitation: this client only calls tools.
+            // No sampling, roots, or elicitation: this client only calls tools/resources/prompts.
             putJsonObject("capabilities") {}
         }
         val result = rpcRaw("initialize", params, includeSession = false)
+        val negotiatedVersion = result["protocolVersion"].textOrNull() ?: offeredProtocolVersion
+        if (negotiatedVersion !in SUPPORTED_PROTOCOL_VERSIONS) {
+            throw McpUnsupportedVersionException(negotiatedVersion)
+        }
         // The spec requires this notification before any request after the handshake. A server that
         // answers 202 with no body is normal, so its outcome cannot fail the handshake.
         notify("notifications/initialized")
         return McpServerInfo(
             name = (result["serverInfo"] as? JsonObject)?.get("name").textOrNull() ?: serverName,
             version = (result["serverInfo"] as? JsonObject)?.get("version").textOrNull().orEmpty(),
-            protocolVersion = result["protocolVersion"].textOrNull() ?: PROTOCOL_VERSION,
+            protocolVersion = negotiatedVersion,
         )
     }
 
@@ -232,8 +386,12 @@ class McpClient(
     }
 
     companion object {
-        /** Client protocol version sent in `initialize`; servers may answer with their own. */
+        /** Legacy default offered when callers do not pass [offeredProtocolVersion]. */
         const val PROTOCOL_VERSION: String = "2024-11-05"
+        /** Latest MCP specification revision supported by this client. */
+        const val LATEST_PROTOCOL_VERSION: String = "2025-06-18"
+        val SUPPORTED_PROTOCOL_VERSIONS: Set<String> = setOf("2025-06-18", "2025-03-26", "2024-11-05")
+        const val MAX_PAGES: Int = 25
         const val CLIENT_NAME: String = "niro"
         const val CLIENT_VERSION: String = "1.0"
         const val SESSION_HEADER: String = "Mcp-Session-Id"
