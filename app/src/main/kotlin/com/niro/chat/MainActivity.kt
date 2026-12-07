@@ -721,6 +721,7 @@ private fun NiroApp(container: AppContainer, settings: AppSettings) {
                 onOpenBackup = { navController.navigate(NiroSettingsRoutes.BACKUP) },
                 onOpenNetwork = { navController.navigate(NiroSettingsRoutes.NETWORK) },
                 onOpenDiagnostics = { navController.navigate(NiroSettingsRoutes.DIAGNOSTICS) },
+                onOpenConnectors = { navController.navigate(NiroSettingsRoutes.CONNECTORS) },
                 onOpenRoute = { route -> navController.navigate(route) },
             )
         }
@@ -776,6 +777,16 @@ private fun NiroApp(container: AppContainer, settings: AppSettings) {
 
         composable(NiroSettingsRoutes.DIAGNOSTICS) {
             com.niro.chat.ui.settings.DiagnosticsScreen(onBack = { navController.popBackStack() })
+        }
+
+        composable(NiroSettingsRoutes.CONNECTORS) {
+            com.niro.chat.ui.settings.ConnectorsScreen(
+                catalog = container.connectorCatalog,
+                driveGrants = container.driveGrants,
+                githubConnector = container.githubConnector,
+                intentLauncher = container.intentDraftLauncher,
+                onBack = { navController.popBackStack() },
+            )
         }
 
         // The fifth pillar: one hub for the things the agent reads and obeys, instead of a jump
@@ -921,6 +932,7 @@ private fun NiroApp(container: AppContainer, settings: AppSettings) {
                 sandboxRoot = container.toolSandbox.root,
                 onBack = { navController.popBackStack() },
                 desktopRunners = container.desktopRunners,
+                deepResearch = container.deepResearch,
             )
         }
 
@@ -973,6 +985,7 @@ private fun NiroApp(container: AppContainer, settings: AppSettings) {
                 onRevokeGrant = { grant -> container.toolPermissions.revoke(grant) },
                 onRevokeAll = { container.toolPermissions.revokeAll() },
                 onBack = { navController.popBackStack() },
+                agentProfile = container.agentProfile,
             )
         }
 

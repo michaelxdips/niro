@@ -1064,4 +1064,39 @@
     <string name="niro_tasks_desktop_diff_summary">%1$s · %2$d berkas berubah</string>
     <string name="niro_tasks_desktop_tests_summary">Tes keluar %1$d · %2$d lulus, %3$d gagal, %4$d dilewati</string>
     <string name="niro_tasks_desktop_approval_prompt">%1$s: %2$s</string>
+
+    <string name="niro_settings_connectors">Konektor</string>
+    <string name="niro_settings_connectors_description">Berkas Drive terpilih, repo GitHub, dan serah terima draf aplikasi</string>
+    <string name="niro_connectors_drive_header">Google Drive (Berkas terpilih)</string>
+    <string name="niro_connectors_drive_empty">Belum ada berkas Drive yang diizinkan. Pilih berkas satu per satu secara terarah.</string>
+    <string name="niro_connectors_drive_pick">Izinkan berkas Drive</string>
+    <string name="niro_connectors_drive_granted_snack">Akses diberikan ke %1$s</string>
+    <string name="niro_connectors_github_header">GitHub</string>
+    <string name="niro_connectors_github_connected">Terhubung ke GitHub</string>
+    <string name="niro_connectors_github_disconnected">Belum masuk</string>
+    <string name="niro_connectors_github_repos_empty">Belum ada repositori yang diizinkan</string>
+    <string name="niro_connectors_github_repo_label">Repositori diizinkan (owner/repo)</string>
+    <string name="niro_connectors_github_add_repo">Izinkan repositori</string>
+    <string name="niro_connectors_github_revoke">Cabut GitHub</string>
+    <string name="niro_connectors_github_revoked_snack">Token GitHub dan cakupan repo dicabut</string>
+    <string name="niro_connectors_intent_header">Serah terima Intent Android</string>
+    <string name="niro_connectors_intent_description">Draf dibuka di aplikasi Kalender, Email, atau Peta untuk Anda tinjau sebelum dikirim.</string>
+    <string name="niro_connectors_intent_test_calendar">Buka contoh draf Kalender</string>
+    <string name="niro_connectors_intent_unavailable">Tidak ditemukan aplikasi yang kompatibel untuk draf ini.</string>
+    <string name="niro_connectors_audit_header">Catatan akses terbaru</string>
+    <string name="niro_connectors_audit_allowed">Diizinkan</string>
+    <string name="niro_connectors_audit_denied">Ditolak</string>
+
+    <string name="niro_tools_profile_header">Profil eksekusi</string>
+    <string name="niro_profile_plan">Rencana (Hanya-baca)</string>
+    <string name="niro_profile_plan_desc">Menolak seluruh tool ubah-data atau eksternal di perangkat maupun runner desktop</string>
+    <string name="niro_profile_research">Riset</string>
+    <string name="niro_profile_research_desc">Riset web dan sitasi sumber tanpa mengizinkan tulis berkas lokal</string>
+    <string name="niro_profile_build">Bangun</string>
+    <string name="niro_profile_build_desc">Eksekusi standar berbasis aturan tolak-pertama dan mode otonomi</string>
+
+    <string name="niro_tasks_research_header">Riset Mendalam</string>
+    <string name="niro_tasks_research_summary">%1$d/%2$d sumber terverifikasi, %3$d klaim didukung, %4$d konflik</string>
+    <string name="niro_tasks_research_recheck">Periksa ulang sumber</string>
+    <string name="niro_tasks_research_copy_report">Salin laporan</string>
 </resources>

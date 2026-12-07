@@ -39,14 +39,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import com.niro.chat.R
 import com.niro.chat.remote.DesktopRunnerManager
 import com.niro.chat.remote.RunnerRunRecord
 import com.niro.chat.remote.RunnerTerminalStatus
+import com.niro.chat.research.ClaimVerificationStatus
+import com.niro.chat.research.DeepResearchEngine
+import com.niro.chat.research.ResearchJobRecord
+import com.niro.chat.research.ResearchSourceStatus
 import com.niro.chat.ui.components.NiroDivider
 import com.niro.chat.ui.components.NiroEmptyState
 import com.niro.chat.ui.components.NiroErrorBanner
@@ -85,10 +91,14 @@ fun TasksScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     desktopRunners: DesktopRunnerManager? = null,
+    deepResearch: DeepResearchEngine? = null,
 ) {
     var refreshToken by remember(sandboxRoot) { mutableIntStateOf(0) }
     var plan by remember(sandboxRoot, refreshToken) { mutableStateOf<Result<List<String>>?>(null) }
     val runnerSessions by (desktopRunners?.sessions ?: remember {
+        MutableStateFlow(emptyList())
+    }).collectAsState()
+    val researchJobs by (deepResearch?.jobs ?: remember {
         MutableStateFlow(emptyList())
     }).collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -181,7 +191,7 @@ fun TasksScreen(
                     NiroLoading(label = stringResource(R.string.niro_tasks_loading))
                 }
 
-                current.isFailure && runnerSessions.isEmpty() -> Box(centered) {
+                current.isFailure && runnerSessions.isEmpty() && researchJobs.isEmpty() -> Box(centered) {
                     NiroErrorBanner(
                         message = stringResource(R.string.niro_tasks_read_error),
                         modifier = Modifier.padding(NiroSpacing.lg).niroLiveRegion(),
@@ -189,7 +199,7 @@ fun TasksScreen(
                     )
                 }
 
-                items.isEmpty() && runnerSessions.isEmpty() -> Column(
+                items.isEmpty() && runnerSessions.isEmpty() && researchJobs.isEmpty() -> Column(
                     centered.padding(NiroSpacing.lg),
                     verticalArrangement = Arrangement.Top,
                 ) {
@@ -298,6 +308,37 @@ fun TasksScreen(
                                         manager.requestStop(record.runId)
                                             .onFailure { snackbar.showSnackbar(it.message ?: "Stop request failed.") }
                                     }
+                                },
+                            )
+                        }
+                    }
+
+                    if (researchJobs.isNotEmpty()) {
+                        item {
+                            NiroGroupHeader(text = stringResource(R.string.niro_tasks_research_header))
+                        }
+                        items(researchJobs.asReversed(), key = { it.jobId }) { job ->
+                            val clipboard = LocalClipboardManager.current
+                            DeepResearchReviewCard(
+                                job = job,
+                                onRecheck = {
+                                    val engine = deepResearch ?: return@DeepResearchReviewCard
+                                    scope.launch {
+                                        engine.recheckSources(job.jobId)
+                                            .onFailure { snackbar.showSnackbar(it.message ?: "Recheck failed.") }
+                                    }
+                                },
+                                onCopyReport = {
+                                    val engine = deepResearch ?: return@DeepResearchReviewCard
+                                    engine.exportMarkdown(job.jobId).fold(
+                                        onSuccess = { md ->
+                                            clipboard.setText(AnnotatedString(md))
+                                            scope.launch { snackbar.showSnackbar("Copied Markdown report.") }
+                                        },
+                                        onFailure = { err ->
+                                            scope.launch { snackbar.showSnackbar(err.message ?: "Export failed.") }
+                                        },
+                                    )
                                 },
                             )
                         }
@@ -441,6 +482,60 @@ private fun DesktopRunReviewCard(
                     ),
                     onClick = onStop,
                     enabled = !record.stopping && !record.isTerminal,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DeepResearchReviewCard(
+    job: ResearchJobRecord,
+    onRecheck: () -> Unit,
+    onCopyReport: () -> Unit,
+) {
+    val supportedCount = job.claims.count { it.status == ClaimVerificationStatus.SUPPORTED }
+    val conflictingCount = job.claims.count { it.status == ClaimVerificationStatus.CONFLICTING }
+    val verifiedSources = job.sources.count { it.status == ResearchSourceStatus.VERIFIED }
+
+    NiroGroupCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(NiroSpacing.lg)
+                .testTag("tasks.research.${job.jobId}"),
+            verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+        ) {
+            Text(
+                text = job.plan.objective,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(
+                    R.string.niro_tasks_research_summary,
+                    verifiedSources,
+                    job.sources.size,
+                    supportedCount,
+                    conflictingCount,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (conflictingCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+            ) {
+                NiroTonalButton(
+                    text = stringResource(R.string.niro_tasks_research_recheck),
+                    onClick = onRecheck,
+                )
+                NiroTextButton(
+                    text = stringResource(R.string.niro_tasks_research_copy_report),
+                    onClick = onCopyReport,
                 )
             }
         }

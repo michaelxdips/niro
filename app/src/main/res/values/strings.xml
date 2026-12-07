@@ -1064,4 +1064,39 @@
     <string name="niro_tasks_desktop_diff_summary">%1$s · %2$d file(s) changed</string>
     <string name="niro_tasks_desktop_tests_summary">Tests exit %1$d · %2$d passed, %3$d failed, %4$d skipped</string>
     <string name="niro_tasks_desktop_approval_prompt">%1$s: %2$s</string>
+
+    <string name="niro_settings_connectors">Connectors</string>
+    <string name="niro_settings_connectors_description">Scoped Drive files, GitHub repos, and app draft handoffs</string>
+    <string name="niro_connectors_drive_header">Google Drive (Picked files)</string>
+    <string name="niro_connectors_drive_empty">No Drive files granted yet. Pick individual files rather than broad folders.</string>
+    <string name="niro_connectors_drive_pick">Grant Drive file</string>
+    <string name="niro_connectors_drive_granted_snack">Granted access to %1$s</string>
+    <string name="niro_connectors_github_header">GitHub</string>
+    <string name="niro_connectors_github_connected">Connected to GitHub</string>
+    <string name="niro_connectors_github_disconnected">Not signed in</string>
+    <string name="niro_connectors_github_repos_empty">No allowed repositories configured yet</string>
+    <string name="niro_connectors_github_repo_label">Allowed repository (owner/repo)</string>
+    <string name="niro_connectors_github_add_repo">Allow repository</string>
+    <string name="niro_connectors_github_revoke">Revoke GitHub</string>
+    <string name="niro_connectors_github_revoked_snack">Revoked GitHub connector token and repo scope</string>
+    <string name="niro_connectors_intent_header">Android Intent handoffs</string>
+    <string name="niro_connectors_intent_description">Drafts open in your Calendar, Email, or Maps app for explicit review before sending.</string>
+    <string name="niro_connectors_intent_test_calendar">Open sample Calendar draft</string>
+    <string name="niro_connectors_intent_unavailable">No compatible app found for this draft.</string>
+    <string name="niro_connectors_audit_header">Recent access log</string>
+    <string name="niro_connectors_audit_allowed">Allowed</string>
+    <string name="niro_connectors_audit_denied">Denied</string>
+
+    <string name="niro_tools_profile_header">Execution profile</string>
+    <string name="niro_profile_plan">Plan (Read-only)</string>
+    <string name="niro_profile_plan_desc">Blocks every mutating or external tool across local and desktop runners</string>
+    <string name="niro_profile_research">Research</string>
+    <string name="niro_profile_research_desc">Read and citation web research, blocking local file writes</string>
+    <string name="niro_profile_build">Build</string>
+    <string name="niro_profile_build_desc">Standard deny-first execution obeying grants and autonomy mode</string>
+
+    <string name="niro_tasks_research_header">Deep Research</string>
+    <string name="niro_tasks_research_summary">%1$d/%2$d sources verified, %3$d supported, %4$d conflicting claims</string>
+    <string name="niro_tasks_research_recheck">Recheck sources</string>
+    <string name="niro_tasks_research_copy_report">Copy report</string>
 </resources>

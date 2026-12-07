@@ -14,6 +14,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import com.niro.chat.R
 import com.niro.chat.data.AppSettings
+import com.niro.chat.data.modes.AgentExecutionProfile
+import com.niro.chat.data.modes.AgentProfileStore
 import com.niro.chat.ui.components.NiroDivider
 import com.niro.chat.ui.components.NiroIconButton
 import com.niro.chat.ui.components.NiroPrimaryButton
@@ -54,6 +57,7 @@ fun ToolsPermissionsScreen(
     onRevokeGrant: (ToolGrant) -> Unit,
     onRevokeAll: () -> Unit,
     onBack: () -> Unit,
+    agentProfile: AgentProfileStore? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -72,6 +76,32 @@ fun ToolsPermissionsScreen(
         snackbar = snackbar,
         testTag = "settings.tool_permissions",
     ) {
+        if (agentProfile != null) {
+            val activeProfile by agentProfile.state.collectAsState()
+            SettingsGroup(stringResource(R.string.niro_tools_profile_header)) {
+                AgentExecutionProfile.entries.forEachIndexed { index, profile ->
+                    if (index > 0) NiroDivider()
+                    val labelRes = when (profile) {
+                        AgentExecutionProfile.PLAN -> R.string.niro_profile_plan
+                        AgentExecutionProfile.RESEARCH -> R.string.niro_profile_research
+                        AgentExecutionProfile.BUILD -> R.string.niro_profile_build
+                    }
+                    val descRes = when (profile) {
+                        AgentExecutionProfile.PLAN -> R.string.niro_profile_plan_desc
+                        AgentExecutionProfile.RESEARCH -> R.string.niro_profile_research_desc
+                        AgentExecutionProfile.BUILD -> R.string.niro_profile_build_desc
+                    }
+                    NiroRow(
+                        title = stringResource(labelRes),
+                        supporting = stringResource(descRes),
+                        toggleState = activeProfile == profile,
+                        toggleRole = Role.RadioButton,
+                        trailing = { RadioButton(selected = activeProfile == profile, onClick = null) },
+                        onClick = { agentProfile.setProfile(profile) },
+                    )
+                }
+            }
+        }
         SettingsGroup(stringResource(R.string.niro_tools_autonomy_header)) {
             AutonomyMode.entries.forEachIndexed { index, mode ->
                 if (index > 0) NiroDivider()

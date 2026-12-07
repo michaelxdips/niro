@@ -31,4 +31,7 @@ object NiroSettingsRoutes {
 
     /** Redacted diagnostics bundle export. */
     const val DIAGNOSTICS = "settings/diagnostics"
+
+    /** Scoped app connectors, picked Drive grants, GitHub repos, and Intent draft handoffs. */
+    const val CONNECTORS = "settings/connectors"
 }

@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Lan
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Psychology
@@ -174,6 +175,7 @@ fun SettingsHomeScreen(
     onOpenBackup: () -> Unit,
     onOpenNetwork: () -> Unit,
     onOpenDiagnostics: () -> Unit,
+    onOpenConnectors: () -> Unit = {},
     onOpenRoute: (String) -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -224,6 +226,16 @@ fun SettingsHomeScreen(
                 tonalIconBadge = true,
                 trailingChevron = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 onClick = onOpenSearch,
+            )
+            NiroDivider()
+            NiroRow(
+                title = stringResource(R.string.niro_settings_connectors),
+                supporting = stringResource(R.string.niro_settings_connectors_description),
+                leadingIcon = Icons.Filled.Link,
+                tonalIconBadge = true,
+                trailingChevron = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                onClick = onOpenConnectors,
+                modifier = Modifier.testTag("settings.home.connectors"),
             )
         }
         Group(stringResource(R.string.niro_group_agent)) {
