@@ -620,6 +620,22 @@ class AppContainer(private val context: Context) {
         com.niro.chat.agent.SkillAndPluginRegistry(File(context.filesDir, "skill-plugins.json"))
     }
 
+    val subagentSessions: com.niro.chat.agent.SubagentSessionStore by lazy {
+        com.niro.chat.agent.SubagentSessionStore(File(context.filesDir, "subagent-sessions.json"))
+    }
+
+    val workflowEngine: com.niro.chat.agent.WorkflowDagEngine by lazy {
+        com.niro.chat.agent.WorkflowDagEngine(File(context.filesDir, "workflows.json"))
+    }
+
+    val eventGateway: com.niro.chat.agent.EventGatewayDeduplicator by lazy {
+        com.niro.chat.agent.EventGatewayDeduplicator(File(context.filesDir, "gateway-events.json"))
+    }
+
+    val evaluationHarness: com.niro.chat.agent.EvaluationHarness by lazy {
+        com.niro.chat.agent.EvaluationHarness(File(context.filesDir, "eval-runs.json"))
+    }
+
     fun currentQualityProfile(): com.niro.chat.data.QualityTierProfile {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
         val memInfo = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
