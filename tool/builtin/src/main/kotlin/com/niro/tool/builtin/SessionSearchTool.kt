@@ -4,6 +4,7 @@ import com.niro.core.contracts.SessionSearchMode
 import com.niro.core.contracts.SessionSearchPort
 import com.niro.core.contracts.SessionSearchQuery
 import com.niro.core.contracts.SessionSearchResult
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolProvider
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
@@ -26,6 +27,7 @@ class SessionSearchTool(
 ) : ToolProvider {
 
     override val name: String = "session_search"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
 
     override val description: String =
         "Search earlier conversations. Modes: keyword, phrase, tool_name, role, date_range."

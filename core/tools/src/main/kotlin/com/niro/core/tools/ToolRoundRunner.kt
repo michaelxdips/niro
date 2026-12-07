@@ -1,13 +1,20 @@
 package com.niro.core.tools
 
+import com.niro.core.contracts.RunToolScopeElement
 import com.niro.core.contracts.StreamEvent
+import com.niro.core.contracts.ToolEffect
+import com.niro.core.contracts.ToolExecutionScope
+import com.niro.core.contracts.ToolExecutionScopes
 import com.niro.core.contracts.ToolProvider
 import com.niro.core.contracts.ToolRoundResult
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Turns the tool calls a Run is waiting on into results the engine can hand back to the provider.
@@ -42,43 +49,57 @@ class ToolRoundRunner(
         val tier: ToolTier?,
     )
 
-    suspend fun run(roundIndex: Int, calls: List<StreamEvent.ToolCallRequested>): List<ToolRoundResult> {
+    suspend fun run(
+        roundIndex: Int,
+        calls: List<StreamEvent.ToolCallRequested>,
+        scope: ToolExecutionScope? = null,
+    ): List<ToolRoundResult> {
         if (calls.isEmpty()) return emptyList()
         if (roundIndex >= maxRounds) {
             return calls.map { it.refused("tool round budget exhausted (max $maxRounds)") }
         }
 
-        val plans = calls.mapIndexed { index, call -> plan(index, call) }
-        return coroutineScope {
-            val results = arrayOfNulls<ToolRoundResult>(calls.size)
-            val reads = plans.filter { it.tier == ToolTier.READ_ONLY }
-            val jobs = reads.map { plan ->
-                launch(parallelDispatcher) {
-                    val tool = plan.tool
-                    results[plan.index] = if (tool == null) {
-                        plan.call.refused("unknown tool: ${plan.call.toolName}")
-                    } else {
-                        executor.execute(tool, plan.call)
+        val scopeContext = if (scope != null) {
+            RunToolScopeElement(scope) + ToolExecutionScopes.currentRunIdThreadLocal.asContextElement(scope.runId)
+        } else {
+            EmptyCoroutineContext
+        }
+
+        val plans = calls.mapIndexed { index, call -> plan(index, call, scope) }
+        return withContext(scopeContext) {
+            coroutineScope {
+                val results = arrayOfNulls<ToolRoundResult>(calls.size)
+                val reads = plans.filter { plan ->
+                    plan.tier == ToolTier.READ_ONLY && plan.tool?.effect == ToolEffect.READ_ONLY
+                }
+                val readIndices = reads.mapTo(HashSet()) { it.index }
+                val jobs = reads.map { plan ->
+                    launch(parallelDispatcher) {
+                        val tool = plan.tool
+                        results[plan.index] = if (tool == null) {
+                            plan.call.refused("unknown tool: ${plan.call.toolName}")
+                        } else {
+                            executor.execute(tool, plan.call)
+                        }
                     }
                 }
+                jobs.joinAll()
+                // Mutations, denials, unknown tools, and auto-allowed writes run strictly one at a
+                // time in call order after the parallel read lane completes.
+                plans.filter { it.index !in readIndices }.forEach { plan ->
+                    results[plan.index] = dispatch(plan)
+                }
+                results.map { it!! }
             }
-            // Mutations run one at a time, in call order, while the read lane is in flight.
-            plans.filter { it.tier != ToolTier.READ_ONLY }.forEach { plan ->
-                results[plan.index] = dispatch(plan)
-            }
-            jobs.joinAll()
-            // Every slot is filled: unknown names and denials are dispatched as refusals, reads
-            // above are joined, and the sequential loop covers the rest.
-            results.map { it!! }
         }
     }
 
-    private fun plan(index: Int, call: StreamEvent.ToolCallRequested): Plan {
+    private fun plan(index: Int, call: StreamEvent.ToolCallRequested, scope: ToolExecutionScope?): Plan {
         val tool = registry.get(call.toolName)
         if (tool == null) return Plan(index, call, null, null)
-        // Argument-aware policies get to see what the tool would actually do before deciding.
+        // Argument-aware policies see both scope and arguments before deciding.
         val tier = (authorization as? ArgumentAwareAuthorization)
-            ?.decide(call.toolName, call.argumentsJson)
+            ?.decide(scope, call.toolName, call.argumentsJson)
             ?: authorization.tierFor(call.toolName)
         return Plan(index, call, tool, tier)
     }

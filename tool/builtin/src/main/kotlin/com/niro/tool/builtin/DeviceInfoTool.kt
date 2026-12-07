@@ -6,6 +6,7 @@ import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.StatFs
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolProvider
 import com.niro.core.contracts.ToolResult
 import java.util.Locale
@@ -81,6 +82,7 @@ class AndroidDeviceInfoSource(private val context: Context) : DeviceInfoSource {
 class DeviceInfoTool(private val source: DeviceInfoSource = UnavailableDeviceInfoSource) : ToolProvider {
 
     override val name: String = "device_info"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
 
     override val description: String =
         "Report safe device context: battery, connectivity, free storage, locale, timezone and " +

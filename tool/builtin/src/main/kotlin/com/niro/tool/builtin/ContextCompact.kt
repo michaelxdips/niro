@@ -225,6 +225,7 @@ class ContextCompactTool(
 ) : ToolProvider {
 
     override val name: String = "context_compact"
+    override val effect: com.niro.core.contracts.ToolEffect = com.niro.core.contracts.ToolEffect.READ_ONLY
 
     override val description: String =
         "Prune old tool outputs and early turns into a compact capsule. The first 3 and the last 20 " +

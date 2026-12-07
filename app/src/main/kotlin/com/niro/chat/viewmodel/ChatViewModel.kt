@@ -513,26 +513,35 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             _activeConversationId
                 .flatMapLatest { id ->
-                    if (id == null) flowOf(null) else engine.overlayFor(ConversationId(id))
+                    if (id == null) flowOf(null) else engine.overlayFor(ConversationId(id)).map { id to it }
                 }
-                .collect { overlay -> launch { advanceToolRound(overlay) } }
+                .collect { pair ->
+                    val (conversationId, overlay) = pair ?: return@collect
+                    launch { advanceToolRound(conversationId, overlay) }
+                }
         }
     }
 
-    private suspend fun advanceToolRound(overlay: StreamingOverlay?) {
+    private suspend fun advanceToolRound(conversationId: String, overlay: StreamingOverlay?) {
         if (overlay == null) return
         if (overlay.state != RunState.WAITING_FOR_TOOL) {
-            // A settled Run must not inherit its round counter or leave an old prompt pending.
+            // A settled Run must not inherit its round counter, read journal, or leave an old prompt pending.
             if (overlay.state.isTerminal) {
                 toolDriver.forget(overlay.runId)
-                toolApprovals.cancelPending()
+                toolApprovals.cancelRun(overlay.runId)
+                container.fileReadJournal.clearRun(overlay.runId)
             }
             return
         }
         if (overlay.pendingToolCalls.isEmpty()) return
 
         val roundStartedAt = System.currentTimeMillis()
-        when (val outcome = toolDriver.onWaitingForTool(overlay.runId, overlay.pendingToolCalls)) {
+        val scope = com.niro.core.contracts.ToolExecutionScope(
+            runId = overlay.runId,
+            conversationId = conversationId,
+            policyRevision = container.policyRevision.get(),
+        )
+        when (val outcome = toolDriver.onWaitingForTool(overlay.runId, overlay.pendingToolCalls, scope)) {
             is ToolRoundOutcome.Produced -> {
                 // Timing covers the whole round (gate + execution), which is what the audit row means.
                 val records = outcome.results.map { result ->
@@ -752,7 +761,7 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
     /** Continue a turn parked by a spent iteration budget. Nothing else re-drives it. */
     fun continueAfterBudget() {
         val runId = overlay.value?.runId ?: return
-        container.fileReadJournal.clear()
+        container.fileReadJournal.clearRun(runId)
         engine.continueAfterBudget(RunId(runId))
     }
 
@@ -770,7 +779,10 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
             com.niro.chat.schedule.ScheduledRunExecutor { task -> runCatching { runScheduledTask(task) } }
         // A CONVERSATION-scope grant must apply to the chat the user is actually looking at.
         viewModelScope.launch {
-            _activeConversationId.collect { id -> container.currentConversationId = id }
+            _activeConversationId.collect { id ->
+                container.currentConversationId = id
+                toolApprovals.setActiveConversation(id)
+            }
         }
         com.niro.chat.service.AgentRunBridgeProvider.install(
             object : com.niro.chat.service.AgentRunBridge {
@@ -965,8 +977,7 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
                 is SendAdmission.Direct -> {
                     _errorText.value = null
                     acknowledgeAccepted(ownerKey, submissionToken, expectedRevision, queued = false)
-                    // A new run: an earlier read must not authorise a write in this one.
-                    container.fileReadJournal.clear()
+                    container.fileReadJournal.clearRun(admission.runId.value)
                     container.startRunNotification(
                         runId = admission.runId.value,
                         conversationId = conversationId,
@@ -1002,9 +1013,14 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
 
     /** Stops the visible conversation only; other conversations keep streaming in the background. */
     fun stop() {
-        toolApprovals.cancelPending()
         val conversationId = _activeConversationId.value
-        if (conversationId == null) engine.stop() else engine.stop(ConversationId(conversationId))
+        if (conversationId == null) {
+            toolApprovals.cancelPending()
+            engine.stop()
+        } else {
+            toolApprovals.cancelConversation(conversationId)
+            engine.stop(ConversationId(conversationId))
+        }
     }
 
     /** Regenerate the answer for the user message that produced [assistantMessageId]. */
@@ -1052,8 +1068,6 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
             systemPrompt = prompt,
             conversationId = conversationId,
         )
-        // Regeneration is a new run: the read journal starts empty, exactly like a fresh send.
-        container.fileReadJournal.clear()
         val result = engine.regenerate(
             previousUserMessage = userMessage.toModel(),
             provider = provider,
@@ -1065,6 +1079,7 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
         )
         if (result is SendResult.RejectedBusy) _errorText.value = "still answering - stop it first"
         if (result is SendResult.Accepted) {
+            container.fileReadJournal.clearRun(result.runId.value)
             // The new answer becomes the active one, otherwise the persisted choice of an older
             // version would re-assert itself the moment the new answer stops streaming.
             val newRow = repository.newestMessagePage(conversationId).firstOrNull { it.runId == result.runId.value }

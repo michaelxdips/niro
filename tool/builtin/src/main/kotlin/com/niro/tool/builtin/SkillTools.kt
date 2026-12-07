@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolProvider
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
@@ -23,6 +24,7 @@ class SkillTools(
     inner class ListTool : ToolProvider {
 
         override val name: String = LIST
+        override val effect: ToolEffect = ToolEffect.READ_ONLY
         override val description: String =
             "List the installed skills: a name and one-line description each. Call skill_view for the body."
 
@@ -42,6 +44,7 @@ class SkillTools(
     inner class ViewTool : ToolProvider {
 
         override val name: String = VIEW
+        override val effect: ToolEffect = ToolEffect.READ_ONLY
         override val description: String =
             "Read one skill's instructions. Use it only when the skill is relevant to the current task."
 

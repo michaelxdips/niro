@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
 import java.io.File
@@ -42,6 +43,7 @@ class ImageOcrTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = BuiltinTools.IMAGE_OCR
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
 
     override val description: String =
         "Extract text from an image inside the Niro sandbox. Returns the recognised text, not the image."

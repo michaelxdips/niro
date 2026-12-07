@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
 import java.io.File
@@ -24,6 +25,7 @@ class MemoryTools(
 
     /** One tool with two read-only actions would be ambiguous for the gate, so this class only reads. */
     override val name: String = "memory_search"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
 
     override val description: String = "Search Niro's persistent memory for notes saved in earlier sessions."
 

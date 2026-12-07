@@ -1,5 +1,7 @@
 package com.niro.core.tools
 
+import com.niro.core.contracts.ToolExecutionScope
+
 /**
  * A [ToolAuthorization] that also sees the arguments.
  *
@@ -8,6 +10,9 @@ package com.niro.core.tools
  */
 interface ArgumentAwareAuthorization : ToolAuthorization {
     fun decide(toolName: String, argumentsJson: String): ToolTier
+
+    fun decide(scope: ToolExecutionScope?, toolName: String, argumentsJson: String): ToolTier =
+        decide(toolName, argumentsJson)
 
     override fun tierFor(toolName: String): ToolTier = decide(toolName, "")
 }
@@ -18,9 +23,12 @@ class ScopedAuthorization(
     private val approvedForConversation: (String) -> Boolean,
 ) : ArgumentAwareAuthorization {
 
-    override fun decide(toolName: String, argumentsJson: String): ToolTier {
+    override fun decide(toolName: String, argumentsJson: String): ToolTier =
+        decide(scope = null, toolName = toolName, argumentsJson = argumentsJson)
+
+    override fun decide(scope: ToolExecutionScope?, toolName: String, argumentsJson: String): ToolTier {
         // Deny is checked first and cannot be overridden by an approval from this conversation.
-        val decision = rules.decide(toolName, argumentsJson)
+        val decision = rules.decide(scope, toolName, argumentsJson)
         if (decision == ToolTier.DENIED) return ToolTier.DENIED
         if (approvedForConversation(toolName)) return ToolTier.READ_ONLY
         return decision

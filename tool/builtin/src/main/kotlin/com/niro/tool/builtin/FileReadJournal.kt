@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolExecutionScopes
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
@@ -51,20 +52,32 @@ internal fun writeFileAtomically(target: File, bytes: ByteArray): Boolean {
  */
 class FileReadJournal {
 
-    private val digests = ConcurrentHashMap<String, String>()
+    private val digestsByRun = ConcurrentHashMap<String, ConcurrentHashMap<String, String>>()
 
-    fun record(file: File, content: ByteArray) {
-        digests[file.canonicalPath] = sha256Hex(content)
+    private fun scopeKey(runId: String?): String =
+        runId ?: ToolExecutionScopes.currentRunId() ?: DEFAULT_RUN_ID
+
+    fun record(file: File, content: ByteArray, runId: String? = null) {
+        digestsByRun.getOrPut(scopeKey(runId)) { ConcurrentHashMap() }[file.canonicalPath] = sha256Hex(content)
     }
 
-    fun recordDigest(file: File, digest: String) {
-        digests[file.canonicalPath] = digest
+    fun recordDigest(file: File, digest: String, runId: String? = null) {
+        digestsByRun.getOrPut(scopeKey(runId)) { ConcurrentHashMap() }[file.canonicalPath] = digest
     }
 
     /** Digest the model saw, or null when the path was never read in this run. */
-    fun digestOf(file: File): String? = digests[file.canonicalPath]
+    fun digestOf(file: File, runId: String? = null): String? =
+        digestsByRun[scopeKey(runId)]?.get(file.canonicalPath)
+
+    fun clearRun(runId: String) {
+        digestsByRun.remove(runId)
+    }
 
     fun clear() {
-        digests.clear()
+        digestsByRun.clear()
+    }
+
+    private companion object {
+        const val DEFAULT_RUN_ID = "default"
     }
 }

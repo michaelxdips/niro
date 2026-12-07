@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
 import java.io.File
@@ -187,6 +188,7 @@ class CsvReadTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "csv_read"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Read a CSV/TSV file from the Niro sandbox as a table."
     override fun parametersSchema(): String = """
         {"type":"object","properties":{

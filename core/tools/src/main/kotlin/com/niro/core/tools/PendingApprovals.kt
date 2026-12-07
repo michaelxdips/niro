@@ -1,5 +1,6 @@
 package com.niro.core.tools
 
+import com.niro.core.contracts.ToolExecutionScope
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
@@ -54,6 +55,7 @@ class PendingApprovalGate(
     private class Entry(
         val approval: PendingApproval,
         val authorization: ArgumentAwareAuthorization,
+        val scope: ToolExecutionScope?,
         val deferred: CompletableDeferred<Boolean>,
     )
 
@@ -65,11 +67,13 @@ class PendingApprovalGate(
         toolName: String,
         argumentsJson: String,
         authorization: ArgumentAwareAuthorization,
+        scope: ToolExecutionScope? = null,
     ): Deferred<Boolean> {
         val deferred = CompletableDeferred<Boolean>()
         val entry = Entry(
             approval = PendingApproval(callId, toolName, argumentsJson, clock()),
             authorization = authorization,
+            scope = scope,
             deferred = deferred,
         )
         // A reused call id means the previous wait is over; deny it rather than leave it suspended.
@@ -89,7 +93,7 @@ class PendingApprovalGate(
             entry.deferred.complete(false)
             return ApprovalResolution.Refused("this approval expired before it was answered")
         }
-        val tier = entry.authorization.decide(entry.approval.toolName, entry.approval.argumentsJson)
+        val tier = entry.authorization.decide(entry.scope, entry.approval.toolName, entry.approval.argumentsJson)
         if (tier == ToolTier.DENIED) {
             entry.deferred.complete(false)
             return ApprovalResolution.Refused(

@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
 import java.io.File
@@ -22,6 +23,7 @@ class XlsxReadTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "xlsx_read"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Read a .xlsx sheet inside the Niro sandbox as a table."
     override fun parametersSchema(): String = """
         {"type":"object","properties":{

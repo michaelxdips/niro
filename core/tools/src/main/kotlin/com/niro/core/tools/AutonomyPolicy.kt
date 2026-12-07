@@ -1,5 +1,7 @@
 package com.niro.core.tools
 
+import com.niro.core.contracts.ToolExecutionScope
+
 /**
  * How much Niro may do before it asks the user.
  *
@@ -67,7 +69,11 @@ class DenyFirstAuthorization(
     private val userDenyRules: List<PermissionRule> =
         denyGlobs.filter { it.isNotBlank() }.map { PermissionRule(it, PermissionEffect.DENY) }
 
-    override fun decide(toolName: String, argumentsJson: String): ToolTier {
+    override fun decide(toolName: String, argumentsJson: String): ToolTier =
+        decide(scope = null, toolName = toolName, argumentsJson = argumentsJson)
+
+    override fun decide(scope: ToolExecutionScope?, toolName: String, argumentsJson: String): ToolTier {
+        val targetConversationId = scope?.conversationId ?: conversationId()
         // 1. The floor. Not configurable, not reachable past, not overridable by a grant.
         if (sensitiveRules.any { it.matches(toolName, argumentsJson) }) return ToolTier.DENIED
         // 2. The user's own deny list.
@@ -76,7 +82,7 @@ class DenyFirstAuthorization(
         if (toolName in alwaysConfirmTools) return ToolTier.CONFIRM
         // 4. Approvals the user already gave, scoped as they gave them. Reached only after both
         //    deny layers, so a grant can add permission and never remove a refusal.
-        if (grants().any { it.tool == toolName && it.appliesTo(conversationId()) }) return ToolTier.READ_ONLY
+        if (grants().any { it.tool == toolName && it.appliesTo(targetConversationId) }) return ToolTier.READ_ONLY
         // 5. Baseline: a tool declared safe needs no prompt; everything else does.
         if (toolName in unattended) return ToolTier.READ_ONLY
         return when (mode()) {

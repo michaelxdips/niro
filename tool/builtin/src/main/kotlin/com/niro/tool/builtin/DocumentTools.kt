@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
 import java.io.File
@@ -13,6 +14,7 @@ class DocxReadTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "docx_read"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Read the text of a .docx document inside the Niro sandbox."
     override fun parametersSchema(): String = """
         {"type":"object","properties":{
@@ -198,6 +200,7 @@ class PdfExtractTextTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "pdf_extract_text"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Extract the text of a PDF inside the Niro sandbox."
     override fun parametersSchema(): String = """
         {"type":"object","properties":{

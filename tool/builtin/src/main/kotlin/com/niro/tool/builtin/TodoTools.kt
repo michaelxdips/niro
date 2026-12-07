@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
 import java.io.File
@@ -16,6 +17,7 @@ class TodoListTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "todo_list"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Show the current task plan Niro is working through."
     override fun parametersSchema(): String = """{"type":"object","properties":{},"required":[]}"""
 

@@ -1,5 +1,6 @@
 package com.niro.core.tools
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolResult
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
@@ -20,7 +21,7 @@ class ToolRoundParallelExecutionTest {
     fun `read only calls run in parallel but keep call order`() = runBlocking {
         val active = AtomicInteger(0)
         val peak = AtomicInteger(0)
-        fun readTool(name: String, delayMs: Long) = FakeTool(name) {
+        fun readTool(name: String, delayMs: Long) = FakeTool(name, effect = ToolEffect.READ_ONLY) {
             val now = active.incrementAndGet()
             peak.accumulateAndGet(now) { left, right -> maxOf(left, right) }
             try {

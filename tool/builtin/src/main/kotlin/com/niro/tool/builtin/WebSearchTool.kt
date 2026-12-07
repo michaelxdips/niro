@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolProvider
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
@@ -21,6 +22,7 @@ class WebSearchTool(
     private val nextIndex = AtomicInteger(0)
 
     override val name: String = "web_search"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
 
     override val description: String =
         "Search the web and return titles, URLs and snippets. Use web_fetch to read a result."

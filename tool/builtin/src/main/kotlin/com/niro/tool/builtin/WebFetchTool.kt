@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolProvider
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
@@ -25,6 +26,7 @@ class WebFetchTool(
 ) : ToolProvider {
 
     override val name: String = "web_fetch"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Fetch a http/https URL and return its body as text."
     override fun parametersSchema(): String = """
         {"type":"object","properties":{

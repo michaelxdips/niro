@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
 import java.io.File
@@ -43,6 +44,7 @@ class FileGlobTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "file_glob"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Find files inside the Niro sandbox by glob pattern."
     override fun parametersSchema(): String = """
         {"type":"object","properties":{
@@ -86,6 +88,7 @@ class FileGrepTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "file_grep"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Search text file contents inside the Niro sandbox with a regular expression."
     override fun parametersSchema(): String = """
         {"type":"object","properties":{
@@ -211,6 +214,7 @@ class FileMoveTool(sandbox: Sandbox) : SandboxedTool(sandbox) {
 class FileInfoTool(sandbox: Sandbox) : SandboxedTool(sandbox) {
 
     override val name: String = "file_info"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
     override val description: String = "Report size, modified time and kind of a path inside the Niro sandbox."
     override fun parametersSchema(): String = """
         {"type":"object","properties":{

@@ -4,6 +4,8 @@ import com.niro.core.model.Message
 import com.niro.core.model.MessageId
 import com.niro.core.model.ModelId
 import com.niro.core.model.ProviderId
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -168,10 +170,41 @@ sealed class GenerationError(message: String, val retryable: Boolean) : Exceptio
     class Persistence(cause: String) : GenerationError("failed to persist result: $cause", retryable = false)
 }
 
+/** Side-effect classification used by the runner to keep writes off the parallel read lane. */
+enum class ToolEffect {
+    READ_ONLY,
+    MUTATING,
+    EXTERNAL,
+}
+
+/** Per-run identity & policy context attached when executing a tool round. */
+data class ToolExecutionScope(
+    val runId: String,
+    val conversationId: String,
+    val policyRevision: Long = 0L,
+)
+
+/** Coroutine-safe run-scope carrier shared across tool authorization, approvals, and read journals. */
+object ToolExecutionScopes {
+    val currentRunIdThreadLocal: ThreadLocal<String?> = ThreadLocal()
+
+    fun currentRunId(): String? = currentRunIdThreadLocal.get()
+}
+
+class RunToolScopeElement(
+    val scope: ToolExecutionScope,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<RunToolScopeElement>
+}
+
 /** A tool the model may call. Implementations decide their own permission boundary. */
 interface ToolProvider {
     val name: String
     val description: String
+
+    /** Conservative default so unknown or external tools never run on the parallel read lane. */
+    val effect: ToolEffect
+        get() = ToolEffect.MUTATING
 
     /** JSON Schema string for the tool arguments. */
     fun parametersSchema(): String

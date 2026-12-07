@@ -414,9 +414,17 @@ class AppContainer(private val context: Context) {
      * runner reads this delegating object on every call, so a settings change applies to the next tool
      * without restarting anything.
      */
+    val policyRevision = java.util.concurrent.atomic.AtomicLong(0L)
+
     val toolAuthorization: ToolAuthorization = object : com.niro.core.tools.ArgumentAwareAuthorization {
         override fun decide(toolName: String, argumentsJson: String): ToolTier =
             autonomy.get().decide(toolName, argumentsJson)
+
+        override fun decide(
+            scope: com.niro.core.contracts.ToolExecutionScope?,
+            toolName: String,
+            argumentsJson: String,
+        ): ToolTier = autonomy.get().decide(scope, toolName, argumentsJson)
     }
 
     private val autonomy = java.util.concurrent.atomic.AtomicReference<com.niro.core.tools.ArgumentAwareAuthorization>(
@@ -428,6 +436,7 @@ class AppContainer(private val context: Context) {
     var currentConversationId: String? = null
 
     private fun rebuildAuthorization(settings: AppSettings) {
+        policyRevision.incrementAndGet()
         autonomy.set(
             com.niro.core.tools.DenyFirstAuthorization(
                 denyGlobs = settings.denyGlobs,

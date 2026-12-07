@@ -1,6 +1,7 @@
 package com.niro.core.tools
 
 import com.niro.core.contracts.StreamEvent
+import com.niro.core.contracts.ToolExecutionScope
 import com.niro.core.contracts.ToolRoundResult
 
 /** What a WAITING_FOR_TOOL signal produced. */
@@ -52,6 +53,7 @@ class ToolRoundDriver(
     suspend fun onWaitingForTool(
         runId: String,
         calls: List<StreamEvent.ToolCallRequested>,
+        scope: ToolExecutionScope? = null,
     ): ToolRoundOutcome {
         if (calls.isEmpty()) return ToolRoundOutcome.Ignored
         val callIds = calls.joinToString("|") { it.callId }
@@ -94,7 +96,7 @@ class ToolRoundDriver(
             )
         }
 
-        val results = runner.run(roundIndex, calls)
+        val results = runner.run(roundIndex, calls, scope)
         outputBytes[runId] = outputBytes.getOrDefault(runId, 0) + results.sumOf { it.output.length }
         return ToolRoundOutcome.Produced(runId, roundIndex, results)
     }

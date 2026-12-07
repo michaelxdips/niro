@@ -1,5 +1,6 @@
 package com.niro.tool.builtin
 
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolProvider
 import com.niro.core.contracts.ToolResult
 import com.niro.core.tools.clampUtf8
@@ -59,6 +60,7 @@ class FileReadTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "file_read"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
 
     override val description: String =
         "Read a UTF-8 text file from the Niro sandbox. Use offset/limit to page a long file."
@@ -186,6 +188,7 @@ class FileListTool(
 ) : SandboxedTool(sandbox) {
 
     override val name: String = "file_list"
+    override val effect: ToolEffect = ToolEffect.READ_ONLY
 
     override val description: String =
         "List files inside the Niro sandbox. Set recursive=true to walk subfolders."

@@ -1,11 +1,13 @@
 package com.niro.core.tools
 
 import com.niro.core.contracts.StreamEvent
+import com.niro.core.contracts.ToolEffect
 import com.niro.core.contracts.ToolProvider
 import com.niro.core.contracts.ToolResult
 
 internal class FakeTool(
     override val name: String,
+    override val effect: ToolEffect = ToolEffect.MUTATING,
     private val result: suspend (String) -> ToolResult = { ToolResult.Success("ok") },
 ) : ToolProvider {
     var executions: Int = 0
