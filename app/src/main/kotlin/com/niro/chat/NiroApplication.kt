@@ -636,6 +636,22 @@ class AppContainer(private val context: Context) {
         com.niro.chat.agent.EvaluationHarness(File(context.filesDir, "eval-runs.json"))
     }
 
+    val scopedMemory: com.niro.chat.agent.ScopedMemoryStore by lazy {
+        com.niro.chat.agent.ScopedMemoryStore(File(context.filesDir, "scoped-memory.json"))
+    }
+
+    val sourceMonitor: com.niro.chat.research.SourceMonitorEngine by lazy {
+        com.niro.chat.research.SourceMonitorEngine(File(context.filesDir, "source-monitors.json"))
+    }
+
+    val artifactCollaboration: com.niro.chat.data.canvas.ArtifactCollaborationStore by lazy {
+        com.niro.chat.data.canvas.ArtifactCollaborationStore(File(context.filesDir, "artifact-collab.json"))
+    }
+
+    val voiceDrafts: com.niro.chat.voice.VoiceSegmentDraftStore by lazy {
+        com.niro.chat.voice.VoiceSegmentDraftStore(File(context.filesDir, "voice-drafts.json"))
+    }
+
     fun currentQualityProfile(): com.niro.chat.data.QualityTierProfile {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
         val memInfo = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }

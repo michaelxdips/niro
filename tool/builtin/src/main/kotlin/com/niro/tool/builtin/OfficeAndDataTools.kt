@@ -14,5 +14,8 @@ object OfficeAndDataTools {
         if (registry.get("data_analyze") == null) {
             registry.register(DataAnalysisTool(sandbox))
         }
+        if (registry.get("daily_utility") == null) {
+            registry.register(DailyUtilityTool())
+        }
     }
 }
