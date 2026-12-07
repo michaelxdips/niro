@@ -6,6 +6,7 @@ import com.niro.core.contracts.LlmProvider
 import com.niro.core.contracts.ModelDescriptor
 import com.niro.core.contracts.ProviderCapabilities
 import com.niro.core.contracts.ProviderCredential
+import com.niro.core.contracts.ReasoningEffort
 import com.niro.core.contracts.StreamEvent
 import com.niro.core.model.Message
 import com.niro.core.model.MessageRole
@@ -39,6 +40,9 @@ enum class ReasoningStyle {
     /** Qwen / DashScope OpenAI-compatible mode (`enable_thinking`). */
     QWEN_ENABLE_THINKING,
 
+    /** DeepSeek Chat/Reasoner (`reasoning_content` replay inside active tool rounds, no effort toggle). */
+    DEEPSEEK,
+
     /** Endpoint exposes no thinking toggle; [ProviderCapabilities.thinking] reports unsupported. */
     NONE,
 }
@@ -62,7 +66,7 @@ class OpenAiCompatibleProvider(
 
     override fun capabilities(): ProviderCapabilities =
         ProviderCapabilities(
-            thinking = reasoningStyle != ReasoningStyle.NONE,
+            thinking = reasoningStyle != ReasoningStyle.NONE && reasoningStyle != ReasoningStyle.DEEPSEEK,
             // Chat completions carries images as `image_url` data URLs; see [addChatMessage].
             attachments = true,
         )
@@ -219,10 +223,10 @@ class OpenAiCompatibleProvider(
             request.temperature?.let { put("temperature", it) }
             request.maxOutputTokens?.let { put("max_tokens", it) }
             if (request.thinkingEnabled) when (reasoningStyle) {
-                ReasoningStyle.OPENAI_EFFORT -> put("reasoning_effort", "medium")
-                ReasoningStyle.OPENROUTER -> putJsonObject("reasoning") { put("effort", "medium") }
+                ReasoningStyle.OPENAI_EFFORT -> put("reasoning_effort", openaiEffort(request.reasoningEffort))
+                ReasoningStyle.OPENROUTER -> putJsonObject("reasoning") { put("effort", request.reasoningEffort.wireId) }
                 ReasoningStyle.QWEN_ENABLE_THINKING -> put("enable_thinking", true)
-                ReasoningStyle.NONE -> Unit
+                ReasoningStyle.DEEPSEEK, ReasoningStyle.NONE -> Unit
             }
             putJsonArray("messages") {
                 request.systemPrompt?.let { prompt ->
@@ -234,6 +238,11 @@ class OpenAiCompatibleProvider(
                         buildJsonObject {
                             put("role", "assistant")
                             put("content", kotlinx.serialization.json.JsonNull)
+                            if (reasoningStyle == ReasoningStyle.DEEPSEEK ||
+                                (request.thinkingEnabled && !request.assistantReasoning.isNullOrEmpty())
+                            ) {
+                                put("reasoning_content", request.assistantReasoning.orEmpty())
+                            }
                             putJsonArray("tool_calls") {
                                 request.toolResults.forEach { result ->
                                     addJsonObject {
@@ -331,6 +340,12 @@ class OpenAiCompatibleProvider(
         // text keeps its content instead of producing an invalid request.
         MessageRole.TOOL -> "user"
         MessageRole.SYSTEM -> "system"
+    }
+
+    private fun openaiEffort(effort: ReasoningEffort): String = when (effort) {
+        ReasoningEffort.MINIMAL, ReasoningEffort.LOW -> "low"
+        ReasoningEffort.MEDIUM -> "medium"
+        ReasoningEffort.HIGH, ReasoningEffort.MAX -> "high"
     }
 
     private fun authHeaders(credential: ProviderCredential): Map<String, String> =

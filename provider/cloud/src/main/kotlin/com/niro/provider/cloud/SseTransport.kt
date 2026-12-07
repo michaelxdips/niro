@@ -1,11 +1,19 @@
 package com.niro.provider.cloud
 
 import com.niro.core.contracts.GenerationError
+import com.niro.core.contracts.TimeoutPhase
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType.Companion.toMediaType
@@ -94,6 +102,8 @@ class SseEventAccumulator {
 class OkHttpSseTransport(
     private val client: OkHttpClient = defaultHttpClient(),
     private val profile: ProviderNetworkProfile = ProviderNetworkProfile(),
+    private val firstResponseTimeoutMs: Long = DEFAULT_FIRST_RESPONSE_TIMEOUT_MS,
+    private val idleStreamTimeoutMs: Long = DEFAULT_IDLE_STREAM_TIMEOUT_MS,
 ) : SseTransport {
 
     private val effectiveClient: OkHttpClient by lazy {
@@ -109,14 +119,65 @@ class OkHttpSseTransport(
             .post(effective.body.toRequestBody("application/json".toMediaType()))
             .build()
         val call = effectiveClient.newCall(httpRequest)
+        val responseStarted = AtomicBoolean(false)
+        val lastActivityMs = AtomicLong(System.currentTimeMillis())
+        val timedOutPhase = AtomicReference<TimeoutPhase?>(null)
+
+        val watchdog = launch(Dispatchers.Default) {
+            val startedAtMs = System.currentTimeMillis()
+            while (isActive && timedOutPhase.get() == null) {
+                val now = System.currentTimeMillis()
+                if (!responseStarted.get()) {
+                    val remaining = firstResponseTimeoutMs - (now - startedAtMs)
+                    if (remaining <= 0L) {
+                        if (timedOutPhase.compareAndSet(null, TimeoutPhase.FIRST_RESPONSE)) {
+                            call.cancel()
+                            close(
+                                GenerationError.Timeout(
+                                    "first response timed out after ${firstResponseTimeoutMs}ms",
+                                    TimeoutPhase.FIRST_RESPONSE,
+                                ),
+                            )
+                        }
+                        break
+                    }
+                    delay(remaining.coerceIn(10L, 100L))
+                } else {
+                    val remaining = idleStreamTimeoutMs - (now - lastActivityMs.get())
+                    if (remaining <= 0L) {
+                        if (timedOutPhase.compareAndSet(null, TimeoutPhase.MID_STREAM_IDLE)) {
+                            call.cancel()
+                            close(
+                                GenerationError.Timeout(
+                                    "stream stalled (idle timeout after ${idleStreamTimeoutMs}ms)",
+                                    TimeoutPhase.MID_STREAM_IDLE,
+                                ),
+                            )
+                        }
+                        break
+                    }
+                    delay(remaining.coerceIn(10L, 100L))
+                }
+            }
+        }
+
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                if (call.isCanceled()) close() else close(GenerationError.Timeout(e.message ?: "connection failed"))
+                watchdog.cancel()
+                if (timedOutPhase.get() != null) return
+                if (call.isCanceled()) {
+                    close()
+                } else {
+                    close(GenerationError.Timeout(e.message ?: "connection failed", TimeoutPhase.CONNECT))
+                }
             }
 
             override fun onResponse(call: Call, response: Response) {
+                responseStarted.set(true)
+                lastActivityMs.set(System.currentTimeMillis())
                 response.use { res ->
                     if (!res.isSuccessful) {
+                        watchdog.cancel()
                         close(
                             classifyHttpError(
                                 status = res.code,
@@ -127,6 +188,7 @@ class OkHttpSseTransport(
                         return
                     }
                     val source = res.body?.source() ?: run {
+                        watchdog.cancel()
                         close(GenerationError.EmptyResponse())
                         return
                     }
@@ -134,17 +196,30 @@ class OkHttpSseTransport(
                     try {
                         while (!source.exhausted()) {
                             val line = source.readUtf8Line() ?: break
+                            lastActivityMs.set(System.currentTimeMillis())
                             accumulator.feed(line + "\n").forEach { trySend(it) }
                         }
                         accumulator.finish().forEach { trySend(it) }
+                        watchdog.cancel()
                         close()
                     } catch (e: IOException) {
-                        close(GenerationError.MalformedStream(e.message ?: "stream read failed"))
+                        watchdog.cancel()
+                        if (timedOutPhase.get() == null && !call.isCanceled()) {
+                            close(GenerationError.MalformedStream(e.message ?: "stream read failed"))
+                        }
                     }
                 }
             }
         })
-        awaitClose { call.cancel() }
+        awaitClose {
+            watchdog.cancel()
+            call.cancel()
+        }
+    }
+
+    companion object {
+        const val DEFAULT_FIRST_RESPONSE_TIMEOUT_MS: Long = 45_000L
+        const val DEFAULT_IDLE_STREAM_TIMEOUT_MS: Long = 60_000L
     }
 }
 

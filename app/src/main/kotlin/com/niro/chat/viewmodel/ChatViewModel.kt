@@ -1099,9 +1099,19 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
         // Reads the stored search mode on every send: turning search on must affect the next turn, not
         // the next process. Off by default, so a fresh install sends no search tool and no flag.
         val searchOn = container.searchSettings.settings.first().mode != com.niro.chat.data.SearchMode.OFF
+        val selection = container.generationModes.state.value
+        val effort = when (selection.thinkingEffort) {
+            com.niro.chat.data.modes.ThinkingEffort.MINIMAL -> com.niro.core.contracts.ReasoningEffort.MINIMAL
+            com.niro.chat.data.modes.ThinkingEffort.LOW -> com.niro.core.contracts.ReasoningEffort.LOW
+            com.niro.chat.data.modes.ThinkingEffort.MEDIUM -> com.niro.core.contracts.ReasoningEffort.MEDIUM
+            com.niro.chat.data.modes.ThinkingEffort.HIGH -> com.niro.core.contracts.ReasoningEffort.HIGH
+            com.niro.chat.data.modes.ThinkingEffort.MAX -> com.niro.core.contracts.ReasoningEffort.MAX
+        }
         return GenerationOptions(
             temperature = settings.temperature,
             maxOutputTokens = settings.maxOutputTokens,
+            thinkingEnabled = selection.composerMode != com.niro.chat.data.modes.ComposerMode.FAST,
+            reasoningEffort = effort,
             // The model can only call what it was told exists, so the registry is the source of truth.
             tools = container.toolRegistry.schemas(),
             webSearchEnabled = searchOn,

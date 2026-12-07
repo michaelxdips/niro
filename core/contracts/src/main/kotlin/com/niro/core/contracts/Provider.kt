@@ -63,6 +63,22 @@ data class ModelDescriptor(
 @JvmInline
 value class ProviderCredential(val secret: String)
 
+/** Effort budget hint for reasoning-capable providers. */
+enum class ReasoningEffort(val wireId: String) {
+    MINIMAL("minimal"),
+    LOW("low"),
+    MEDIUM("medium"),
+    HIGH("high"),
+    MAX("max"),
+}
+
+/** Network timeout phase so the UI can distinguish slow initial connect/headers from mid-stream stalls. */
+enum class TimeoutPhase {
+    CONNECT,
+    FIRST_RESPONSE,
+    MID_STREAM_IDLE,
+}
+
 data class GenerationRequest(
     val modelId: ModelId,
     val messages: List<Message>,
@@ -73,6 +89,8 @@ data class GenerationRequest(
     val tools: Map<String, String> = emptyMap(),
     /** Reasoning/thinking requested where the protocol supports a toggle. */
     val thinkingEnabled: Boolean = false,
+    /** Requested reasoning effort level; adapters map to the native protocol knob when supported. */
+    val reasoningEffort: ReasoningEffort = ReasoningEffort.MEDIUM,
     /**
      * Ask the protocol for its server-side web search tool (Gemini `google_search`, Responses
      * `web_search`, Anthropic's `web_search` server tool). Only adapters whose protocol has such a
@@ -84,6 +102,10 @@ data class GenerationRequest(
      * [argumentsJson] plus the matching result so the provider sees a valid round trip.
      */
     val toolResults: List<ToolRoundResult> = emptyList(),
+    /** Reasoning trace produced during the active round's assistant tool call turn, when replaying toolResults. */
+    val assistantReasoning: String? = null,
+    /** Protocol-level cryptographic thinking signature captured alongside [assistantReasoning], when present. */
+    val reasoningSignature: String? = null,
     /**
      * Attachments already validated and base64-encoded by the caller, each bound to the message that
      * carries it. An adapter with `capabilities().attachments == false` must never receive a non-empty
@@ -110,6 +132,7 @@ data class ToolRoundResult(
     val argumentsJson: String,
     val output: String,
     val isError: Boolean = false,
+    val thoughtSignature: String? = null,
 )
 
 /** Per-send generation parameters exposed by the UI. */
@@ -117,6 +140,7 @@ data class GenerationOptions(
     val temperature: Double? = null,
     val maxOutputTokens: Int? = null,
     val thinkingEnabled: Boolean = false,
+    val reasoningEffort: ReasoningEffort = ReasoningEffort.MEDIUM,
     /** JSON Schema per tool name; required when a round returns tool calls to execute. */
     val tools: Map<String, String> = emptyMap(),
     /** See [GenerationRequest.webSearchEnabled]; forwarded verbatim by the composition root. */
@@ -141,7 +165,15 @@ sealed interface StreamEvent {
     /** Reasoning/thinking delta, rendered as a separate collapsible segment. */
     data class ReasoningDelta(val text: String) : StreamEvent
 
-    data class ToolCallRequested(val callId: String, val toolName: String, val argumentsJson: String) : StreamEvent
+    /** Protocol-specific thinking verification signature captured during a round. */
+    data class ReasoningSignature(val signature: String) : StreamEvent
+
+    data class ToolCallRequested(
+        val callId: String,
+        val toolName: String,
+        val argumentsJson: String,
+        val thoughtSignature: String? = null,
+    ) : StreamEvent
 
     data class Usage(val inputTokens: Int, val outputTokens: Int) : StreamEvent
 
@@ -156,7 +188,8 @@ sealed interface StreamEvent {
 sealed class GenerationError(message: String, val retryable: Boolean) : Exception(message) {
     class Authentication(message: String) : GenerationError(message, retryable = false)
     class RateLimited(message: String, val retryAfterSeconds: Long? = null) : GenerationError(message, retryable = true)
-    class Timeout(message: String) : GenerationError(message, retryable = true)
+    class Timeout(message: String, val phase: TimeoutPhase = TimeoutPhase.CONNECT) :
+        GenerationError(message, retryable = true)
     class BadRequest(message: String) : GenerationError(message, retryable = false)
     /** [retryAfterSeconds] mirrors a `Retry-After` response header when the provider sent one. */
     class ServerError(val status: Int, message: String, val retryAfterSeconds: Long? = null) :

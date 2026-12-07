@@ -41,6 +41,7 @@ class ToolExecutor(
             argumentsJson = call.argumentsJson,
             output = output,
             isError = isError,
+            thoughtSignature = call.thoughtSignature,
         )
     }
 

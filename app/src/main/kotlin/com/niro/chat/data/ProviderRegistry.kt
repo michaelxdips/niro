@@ -142,6 +142,6 @@ private fun List<KnownModel>.toDescriptors(): List<com.niro.core.contracts.Model
 private fun reasoningStyleFor(providerId: String): ReasoningStyle = when (providerId) {
     "openrouter" -> ReasoningStyle.OPENROUTER
     "qwen" -> ReasoningStyle.QWEN_ENABLE_THINKING
-    "deepseek" -> ReasoningStyle.NONE
+    "deepseek" -> ReasoningStyle.DEEPSEEK
     else -> ReasoningStyle.OPENAI_EFFORT
 }

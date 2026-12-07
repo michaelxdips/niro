@@ -6,6 +6,7 @@ import com.niro.core.contracts.LlmProvider
 import com.niro.core.contracts.ModelDescriptor
 import com.niro.core.contracts.ProviderCapabilities
 import com.niro.core.contracts.ProviderCredential
+import com.niro.core.contracts.ReasoningEffort
 import com.niro.core.contracts.StreamEvent
 import com.niro.core.contracts.ToolRoundResult
 import com.niro.core.model.MessageRole
@@ -118,6 +119,7 @@ class GeminiProvider(
                                 callId = call.str("id") ?: "call_${name.ifBlank { "tool" }}",
                                 toolName = name,
                                 argumentsJson = call["args"]?.toString() ?: "{}",
+                                thoughtSignature = part.str("thoughtSignature") ?: call.str("thoughtSignature"),
                             ),
                         )
                         return@forEach
@@ -171,7 +173,17 @@ class GeminiProvider(
                 request.temperature?.let { put("temperature", it) }
                 request.maxOutputTokens?.let { put("maxOutputTokens", it) }
                 if (request.thinkingEnabled) {
-                    putJsonObject("thinkingConfig") { put("includeThoughts", true) }
+                    val budget = when (request.reasoningEffort) {
+                        ReasoningEffort.MINIMAL -> 512
+                        ReasoningEffort.LOW -> 1024
+                        ReasoningEffort.MEDIUM -> 4096
+                        ReasoningEffort.HIGH -> 8192
+                        ReasoningEffort.MAX -> 16384
+                    }
+                    putJsonObject("thinkingConfig") {
+                        put("includeThoughts", true)
+                        put("thinkingBudget", budget)
+                    }
                 }
             }
             if (request.tools.isNotEmpty() || request.webSearchEnabled) {
@@ -255,6 +267,7 @@ class GeminiProvider(
             put("name", result.toolName)
             put("args", parseJsonObject(result.argumentsJson) ?: buildJsonObject { })
         }
+        result.thoughtSignature?.takeIf { it.isNotBlank() }?.let { put("thoughtSignature", it) }
     }
 
     private fun JsonObjectBuilder.addFunctionResponse(result: ToolRoundResult) {

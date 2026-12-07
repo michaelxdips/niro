@@ -129,6 +129,7 @@ class ToolRoundRunner(
         argumentsJson = argumentsJson,
         output = message,
         isError = true,
+        thoughtSignature = thoughtSignature,
     )
 
     companion object {

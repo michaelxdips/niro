@@ -6,6 +6,7 @@ import com.niro.core.contracts.LlmProvider
 import com.niro.core.contracts.ModelDescriptor
 import com.niro.core.contracts.ProviderCapabilities
 import com.niro.core.contracts.ProviderCredential
+import com.niro.core.contracts.ReasoningEffort
 import com.niro.core.contracts.StreamEvent
 import com.niro.core.contracts.ToolRoundResult
 import com.niro.core.model.MessageRole
@@ -111,6 +112,9 @@ class AnthropicProvider(
                                 producedContent = true
                                 emit(StreamEvent.ReasoningDelta(it))
                             }
+                            "signature_delta" -> delta.str("signature")?.takeIf { it.isNotEmpty() }?.let {
+                                emit(StreamEvent.ReasoningSignature(it))
+                            }
                             "input_json_delta" -> toolBlocks[index]?.arguments?.append(delta.str("partial_json").orEmpty())
                             else -> delta.str("text")?.takeIf { it.isNotEmpty() }?.let {
                                 producedContent = true
@@ -184,9 +188,16 @@ class AnthropicProvider(
             // Anthropic rejects temperature when extended thinking is enabled.
             if (!thinking) request.temperature?.let { put("temperature", it) }
             if (thinking) {
+                val targetBudget = when (request.reasoningEffort) {
+                    ReasoningEffort.MINIMAL -> 1024
+                    ReasoningEffort.LOW -> 2048
+                    ReasoningEffort.MEDIUM -> 4096
+                    ReasoningEffort.HIGH -> 8192
+                    ReasoningEffort.MAX -> 16384
+                }
                 putJsonObject("thinking") {
                     put("type", "enabled")
-                    put("budget_tokens", (maxTokens / 2).coerceAtLeast(1024).coerceAtMost(maxTokens - 1))
+                    put("budget_tokens", targetBudget.coerceAtLeast(1024).coerceAtMost(maxTokens - 1))
                 }
             }
             putJsonArray("messages") { addAnthropicMessages(request) }
@@ -257,6 +268,15 @@ class AnthropicProvider(
             addJsonObject {
                 put("role", "assistant")
                 putJsonArray("content") {
+                    val signature = request.reasoningSignature
+                    val reasoningText = request.assistantReasoning
+                    if (!signature.isNullOrBlank() && !reasoningText.isNullOrEmpty()) {
+                        addJsonObject {
+                            put("type", "thinking")
+                            put("thinking", reasoningText)
+                            put("signature", signature)
+                        }
+                    }
                     request.toolResults.forEach { result ->
                         addJsonObject {
                             put("type", "tool_use")

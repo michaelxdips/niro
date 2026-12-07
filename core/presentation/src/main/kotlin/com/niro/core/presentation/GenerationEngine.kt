@@ -178,6 +178,8 @@ class GenerationEngine(
         val attachments: List<GenerationAttachment> = emptyList(),
         val pendingToolCalls: MutableList<StreamEvent.ToolCallRequested> = mutableListOf(),
         val toolResults: MutableList<ToolRoundResult> = mutableListOf(),
+        val roundReasoning: StringBuilder = StringBuilder(),
+        var roundSignature: String? = null,
         var state: RunState = RunState.STREAMING,
     )
 
@@ -490,9 +492,19 @@ class GenerationEngine(
             maxOutputTokens = active.options.maxOutputTokens,
             tools = if (active.provider.capabilities().tools) active.options.tools else emptyMap(),
             thinkingEnabled = active.options.thinkingEnabled,
+            reasoningEffort = active.options.reasoningEffort,
             toolResults = active.toolResults.toList(),
+            assistantReasoning = if (active.toolResults.isNotEmpty()) {
+                active.roundReasoning.toString().ifEmpty { null }
+            } else {
+                null
+            },
+            reasoningSignature = if (active.toolResults.isNotEmpty()) active.roundSignature else null,
             attachments = active.attachments,
         )
+        // Reset per-round reasoning capture before streaming this turn's response.
+        active.roundReasoning.clear()
+        active.roundSignature = null
         var failure: GenerationError? = null
         var stopReason: String? = null
         // Fail closed before any network byte: an adapter that cannot serialise attachments, or a model
@@ -507,7 +519,13 @@ class GenerationEngine(
                 active.provider.stream(request, active.credential).collect { event ->
                     when (event) {
                         is StreamEvent.TextDelta -> appendText(active, text = event.text)
-                        is StreamEvent.ReasoningDelta -> appendText(active, reasoning = event.text)
+                        is StreamEvent.ReasoningDelta -> {
+                            if (isCurrent(active)) active.roundReasoning.append(event.text)
+                            appendText(active, reasoning = event.text)
+                        }
+                        is StreamEvent.ReasoningSignature -> {
+                            if (isCurrent(active)) active.roundSignature = event.signature
+                        }
                         is StreamEvent.Usage -> onUsage?.invoke(active.run.id.value, event)
                         is StreamEvent.ToolCallRequested -> {
                             if (isCurrent(active)) active.pendingToolCalls += event

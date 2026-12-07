@@ -6,6 +6,7 @@ import com.niro.core.contracts.LlmProvider
 import com.niro.core.contracts.ModelDescriptor
 import com.niro.core.contracts.ProviderCapabilities
 import com.niro.core.contracts.ProviderCredential
+import com.niro.core.contracts.ReasoningEffort
 import com.niro.core.contracts.StreamEvent
 import com.niro.core.contracts.ToolRoundResult
 import com.niro.core.model.MessageRole
@@ -229,7 +230,12 @@ class OpenAiResponsesProvider(
             request.maxOutputTokens?.let { put("max_output_tokens", it) }
             if (request.thinkingEnabled) {
                 putJsonObject("reasoning") {
-                    put("effort", "medium")
+                    val effort = when (request.reasoningEffort) {
+                        ReasoningEffort.MINIMAL, ReasoningEffort.LOW -> "low"
+                        ReasoningEffort.MEDIUM -> "medium"
+                        ReasoningEffort.HIGH, ReasoningEffort.MAX -> "high"
+                    }
+                    put("effort", effort)
                     put("summary", "auto")
                 }
             }

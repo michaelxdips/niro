@@ -223,7 +223,7 @@ class CompareSession internal constructor(
                     // Compare sends no tools, so a tool call has nothing to run here. Its text, if
                     // any, already arrived as deltas; ignoring the request keeps the pane honest
                     // instead of pretending a round trip happened.
-                    is StreamEvent.ToolCallRequested -> Unit
+                    is StreamEvent.ToolCallRequested, is StreamEvent.ReasoningSignature -> Unit
                 }
             }
             if (!terminal) {
