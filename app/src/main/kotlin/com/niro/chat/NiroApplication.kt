@@ -591,6 +591,45 @@ class AppContainer(private val context: Context) {
     val projectContextResolver: com.niro.chat.data.projects.ProjectContextResolver =
         com.niro.chat.data.projects.ProjectContextResolver()
 
+    val goalController: com.niro.chat.agent.GoalAndBudgetController by lazy {
+        com.niro.chat.agent.GoalAndBudgetController(File(context.filesDir, "agent-goals.json"))
+    }
+
+    val compactionStore: com.niro.chat.data.compaction.PersistentCompactionStore by lazy {
+        com.niro.chat.data.compaction.PersistentCompactionStore(File(context.filesDir, "branch-compactions.json"))
+    }
+
+    val hookEngine: com.niro.chat.agent.ToolHookEngine by lazy {
+        com.niro.chat.agent.ToolHookEngine(
+            baseAuthorization = profiledAutonomy,
+        )
+    }
+
+    fun currentQualityProfile(): com.niro.chat.data.QualityTierProfile {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val memInfo = android.app.ActivityManager.MemoryInfo().also { am?.getMemoryInfo(it) }
+        val pm = context.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        val thermal = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q && pm != null) {
+            when {
+                pm.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_SEVERE ->
+                    com.niro.chat.data.ThermalStateLevel.SEVERE
+                pm.currentThermalStatus >= android.os.PowerManager.THERMAL_STATUS_MODERATE ->
+                    com.niro.chat.data.ThermalStateLevel.MODERATE
+                else -> com.niro.chat.data.ThermalStateLevel.NONE
+            }
+        } else {
+            com.niro.chat.data.ThermalStateLevel.NONE
+        }
+        val snapshot = com.niro.chat.data.DeviceTelemetrySnapshot(
+            availableRamMb = (memInfo.availMem / (1024L * 1024L)).coerceAtLeast(0L),
+            lowMemoryFlag = memInfo.lowMemory,
+            batterySaverEnabled = pm?.isPowerSaveMode == true,
+            thermalState = thermal,
+            isMeteredNetwork = false,
+        )
+        return com.niro.chat.data.AdaptiveQualityTierResolver.resolve(snapshot)
+    }
+
     /**
      * The same content-addressed store the edit tools write, so the Files explorer shows the history
      * of what the agent actually changed instead of a second, parallel one.
