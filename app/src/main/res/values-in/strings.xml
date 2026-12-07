@@ -1025,4 +1025,43 @@
     <string name="niro_local_import_gguf">Impor berkas GGUF</string>
     <string name="niro_local_unknown_arch">arsitektur tidak diketahui</string>
     <string name="niro_local_summary">%1$d MB, %2$s</string>
+
+    <string name="niro_runner_header">Runner desktop</string>
+    <string name="niro_runner_empty_title">Belum ada runner desktop terpasang</string>
+    <string name="niro_runner_empty_desc">Pasangkan daemon PC atau server Anda dengan pin sidik jari SHA-256 dan jalur workspace.</string>
+    <string name="niro_runner_pair_action">Pasangkan runner desktop</string>
+    <string name="niro_runner_cancel">Batal</string>
+    <string name="niro_runner_save">Simpan runner</string>
+    <string name="niro_runner_test">Uji</string>
+    <string name="niro_runner_revoke">Cabut</string>
+    <string name="niro_runner_revoked_badge">Dicabut</string>
+    <string name="niro_runner_field_name">Nama tampilan</string>
+    <string name="niro_runner_field_url">URL endpoint</string>
+    <string name="niro_runner_field_fingerprint">Sidik jari SHA256 tersemat</string>
+    <string name="niro_runner_field_workspace_id">ID workspace</string>
+    <string name="niro_runner_field_workspace_root">Jalur workspace</string>
+    <string name="niro_runner_field_token">Token pasangan</string>
+    <string name="niro_runner_adapter_label">Adaptor ACP</string>
+    <string name="niro_runner_paired_snack">%1$s dipasangkan</string>
+    <string name="niro_runner_connected_snack">Terhubung ke %1$s (%2$s v%3$s)</string>
+    <string name="niro_runner_revoked_snack">Akses %1$s dicabut</string>
+    <string name="niro_runner_summary">%1$s · %2$s · pin %3$s</string>
+    <string name="niro_runner_caps_summary">Kemampuan: %1$s</string>
+
+    <string name="niro_tasks_desktop_header">Sesi desktop</string>
+    <string name="niro_tasks_desktop_reconnect">Sambung ulang</string>
+    <string name="niro_tasks_desktop_stop">Hentikan</string>
+    <string name="niro_tasks_desktop_stopping">Menghentikan…</string>
+    <string name="niro_tasks_desktop_approve">Setujui</string>
+    <string name="niro_tasks_desktop_deny">Tolak</string>
+    <string name="niro_tasks_desktop_status_running">Berjalan</string>
+    <string name="niro_tasks_desktop_status_approval">Perlu persetujuan</string>
+    <string name="niro_tasks_desktop_status_stopping">Menghentikan</string>
+    <string name="niro_tasks_desktop_status_completed">Selesai (kode %1$d)</string>
+    <string name="niro_tasks_desktop_status_failed">Gagal (kode %1$d)</string>
+    <string name="niro_tasks_desktop_status_cancelled">Dibatalkan</string>
+    <string name="niro_tasks_desktop_status_revoked">Workspace dicabut</string>
+    <string name="niro_tasks_desktop_diff_summary">%1$s · %2$d berkas berubah</string>
+    <string name="niro_tasks_desktop_tests_summary">Tes keluar %1$d · %2$d lulus, %3$d gagal, %4$d dilewati</string>
+    <string name="niro_tasks_desktop_approval_prompt">%1$s: %2$s</string>
 </resources>

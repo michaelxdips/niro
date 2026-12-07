@@ -735,6 +735,7 @@ private fun NiroApp(container: AppContainer, settings: AppSettings) {
                 credentials = container.credentials,
                 onBack = { navController.popBackStack() },
                 sshTransportAvailable = true,
+                desktopRunners = container.desktopRunners,
             )
         }
 
@@ -919,6 +920,7 @@ private fun NiroApp(container: AppContainer, settings: AppSettings) {
             com.niro.chat.ui.tasks.TasksScreen(
                 sandboxRoot = container.toolSandbox.root,
                 onBack = { navController.popBackStack() },
+                desktopRunners = container.desktopRunners,
             )
         }
 

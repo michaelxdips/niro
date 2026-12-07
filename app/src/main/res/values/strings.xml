@@ -1025,4 +1025,43 @@
     <string name="niro_local_import_gguf">Import GGUF file</string>
     <string name="niro_local_unknown_arch">unknown architecture</string>
     <string name="niro_local_summary">%1$d MB, %2$s</string>
+
+    <string name="niro_runner_header">Desktop runners</string>
+    <string name="niro_runner_empty_title">No desktop runner paired</string>
+    <string name="niro_runner_empty_desc">Pair your PC or server daemon with its SHA-256 fingerprint pin and workspace root.</string>
+    <string name="niro_runner_pair_action">Pair desktop runner</string>
+    <string name="niro_runner_cancel">Cancel</string>
+    <string name="niro_runner_save">Save runner</string>
+    <string name="niro_runner_test">Test</string>
+    <string name="niro_runner_revoke">Revoke</string>
+    <string name="niro_runner_revoked_badge">Revoked</string>
+    <string name="niro_runner_field_name">Display name</string>
+    <string name="niro_runner_field_url">Endpoint URL</string>
+    <string name="niro_runner_field_fingerprint">Pinned SHA256 fingerprint</string>
+    <string name="niro_runner_field_workspace_id">Workspace id</string>
+    <string name="niro_runner_field_workspace_root">Workspace path</string>
+    <string name="niro_runner_field_token">Pairing token</string>
+    <string name="niro_runner_adapter_label">ACP adapter</string>
+    <string name="niro_runner_paired_snack">Paired %1$s</string>
+    <string name="niro_runner_connected_snack">Connected %1$s (%2$s v%3$s)</string>
+    <string name="niro_runner_revoked_snack">Revoked %1$s</string>
+    <string name="niro_runner_summary">%1$s · %2$s · pin %3$s</string>
+    <string name="niro_runner_caps_summary">Capabilities: %1$s</string>
+
+    <string name="niro_tasks_desktop_header">Desktop runs</string>
+    <string name="niro_tasks_desktop_reconnect">Reconnect</string>
+    <string name="niro_tasks_desktop_stop">Stop</string>
+    <string name="niro_tasks_desktop_stopping">Stopping…</string>
+    <string name="niro_tasks_desktop_approve">Approve</string>
+    <string name="niro_tasks_desktop_deny">Deny</string>
+    <string name="niro_tasks_desktop_status_running">Running</string>
+    <string name="niro_tasks_desktop_status_approval">Approval needed</string>
+    <string name="niro_tasks_desktop_status_stopping">Stopping</string>
+    <string name="niro_tasks_desktop_status_completed">Completed (exit %1$d)</string>
+    <string name="niro_tasks_desktop_status_failed">Failed (exit %1$d)</string>
+    <string name="niro_tasks_desktop_status_cancelled">Cancelled</string>
+    <string name="niro_tasks_desktop_status_revoked">Workspace revoked</string>
+    <string name="niro_tasks_desktop_diff_summary">%1$s · %2$d file(s) changed</string>
+    <string name="niro_tasks_desktop_tests_summary">Tests exit %1$d · %2$d passed, %3$d failed, %4$d skipped</string>
+    <string name="niro_tasks_desktop_approval_prompt">%1$s: %2$s</string>
 </resources>

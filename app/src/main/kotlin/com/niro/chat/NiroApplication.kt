@@ -125,6 +125,18 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    /** Opt-in paired desktop/server runners (Wave 3). Off until Layer 2 + explicit pairing. */
+    val desktopRunners: com.niro.chat.remote.DesktopRunnerManager by lazy {
+        com.niro.chat.remote.DesktopRunnerManager(
+            currentSettings = { layer2.settings.first() },
+            readToken = { id -> (credentials.read(id) as? CredentialRead.Readable)?.value },
+            deleteToken = { id -> credentials.remove(id) },
+            transport = com.niro.chat.remote.HttpRunnerTransport(),
+            sessionFile = File(context.filesDir, "runner-sessions.json"),
+            revokeInStore = { id -> layer2.revokeRunner(id) },
+        )
+    }
+
     /** Schedules, opened on first use so a preflight failure still reaches the error screen. */
     val scheduledTasks: com.niro.chat.schedule.ScheduledTaskRepository by lazy {
         com.niro.chat.schedule.ScheduledTaskRepository(
@@ -510,11 +522,101 @@ class AppContainer(private val context: Context) {
 
     private val mcpTools = com.niro.chat.tools.McpToolSync(toolRegistry)
 
+    private suspend fun activeDesktopRunnerId(requested: String?): String? {
+        val runners = layer2.settings.first().runners.filter { !it.revoked && it.pinnedFingerprint.isNotBlank() }
+        val explicit = requested?.trim()?.takeIf { it.isNotEmpty() }
+        return if (explicit != null) {
+            runners.firstOrNull { it.id == explicit }?.id
+        } else {
+            runners.firstOrNull()?.id
+        }
+    }
+
+    private val runnerToolBridge = object : com.niro.chat.tools.DesktopRunnerToolBridge {
+        override suspend fun status(runnerId: String?): Result<String> {
+            val id = activeDesktopRunnerId(runnerId)
+                ?: return Result.failure(IllegalStateException("no active paired desktop runner"))
+            return desktopRunners.gitStatus(id).map { status ->
+                buildString {
+                    appendLine("branch: ${status.branch}")
+                    appendLine("worktree: ${status.worktreePath}")
+                    appendLine("ahead: ${status.ahead}, behind: ${status.behind}")
+                    if (status.dirtyFiles.isEmpty()) {
+                        appendLine("dirtyFiles: clean")
+                    } else {
+                        appendLine("dirtyFiles:")
+                        status.dirtyFiles.forEach { appendLine("- $it") }
+                    }
+                }.trimEnd()
+            }
+        }
+
+        override suspend fun diff(runnerId: String?, runId: String?): Result<String> {
+            val id = activeDesktopRunnerId(runnerId)
+                ?: return Result.failure(IllegalStateException("no active paired desktop runner"))
+            return desktopRunners.gitDiff(id, runId).map { diff ->
+                buildString {
+                    appendLine("branch: ${diff.branch} (base: ${diff.baseRef})")
+                    if (diff.files.isEmpty()) {
+                        appendLine("changes: clean")
+                    } else {
+                        diff.files.forEach { file ->
+                            appendLine("- ${file.path} [${file.status}] +${file.additions}/-${file.deletions}")
+                            if (file.hunkPreview.isNotBlank()) {
+                                appendLine(file.hunkPreview)
+                            }
+                        }
+                    }
+                    if (diff.truncated) appendLine("(diff truncated)")
+                }.trimEnd()
+            }
+        }
+
+        override suspend fun startSession(
+            runnerId: String?,
+            prompt: String,
+            worktreeBranch: String?,
+        ): Result<String> {
+            val id = activeDesktopRunnerId(runnerId)
+                ?: return Result.failure(IllegalStateException("no active paired desktop runner"))
+            val submissionId = "tool-" + java.util.UUID.randomUUID()
+            return desktopRunners.startRun(id, submissionId, prompt, worktreeBranch).map { record ->
+                buildString {
+                    appendLine("runId: ${record.runId}")
+                    appendLine("status: ${record.terminalStatus?.name ?: if (record.pendingApproval != null) "APPROVAL_NEEDED" else "RUNNING"}")
+                    if (record.planSteps.isNotEmpty()) {
+                        appendLine("plan:")
+                        record.planSteps.forEachIndexed { idx, step -> appendLine("${idx + 1}. $step") }
+                    }
+                    record.pendingApproval?.let { approval ->
+                        appendLine("pendingApproval: ${approval.summary} (${approval.command})")
+                    }
+                }.trimEnd()
+            }
+        }
+
+        override suspend fun runTests(runnerId: String?, command: String): Result<String> {
+            val id = activeDesktopRunnerId(runnerId)
+                ?: return Result.failure(IllegalStateException("no active paired desktop runner"))
+            return desktopRunners.runTests(id, command).map { summary ->
+                buildString {
+                    appendLine("command: ${summary.command}")
+                    appendLine("exitCode: ${summary.exitCode}, passed: ${summary.passed}, failed: ${summary.failed}, skipped: ${summary.skipped} (${summary.durationMs}ms)")
+                    summary.diagnostics.forEach { diag ->
+                        val loc = diag.line?.let { "${diag.file}:$it" } ?: diag.file
+                        appendLine("- ${diag.name} at $loc: ${diag.message}")
+                    }
+                }.trimEnd()
+            }
+        }
+    }
+
     private val remoteTools = com.niro.chat.tools.RemoteToolSync(
         registry = toolRegistry,
         sshTransportAvailable = true,
         termuxInstalled = { com.niro.chat.remote.TermuxRunCommand(context).installed() },
         runner = { channel, command, host -> remoteExecution.run(channel, command, host) },
+        runnerBridge = runnerToolBridge,
     )
 
     /** Outlives any screen: the tool surface must follow settings even with no chat open. */

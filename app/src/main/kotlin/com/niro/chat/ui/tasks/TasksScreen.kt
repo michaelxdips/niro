@@ -3,6 +3,8 @@ package com.niro.chat.ui.tasks
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -22,20 +25,28 @@ import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import com.niro.chat.R
+import com.niro.chat.remote.DesktopRunnerManager
+import com.niro.chat.remote.RunnerRunRecord
+import com.niro.chat.remote.RunnerTerminalStatus
 import com.niro.chat.ui.components.NiroDivider
 import com.niro.chat.ui.components.NiroEmptyState
 import com.niro.chat.ui.components.NiroErrorBanner
@@ -43,6 +54,9 @@ import com.niro.chat.ui.components.NiroGroupCard
 import com.niro.chat.ui.components.NiroGroupHeader
 import com.niro.chat.ui.components.NiroIconButton
 import com.niro.chat.ui.components.NiroLoading
+import com.niro.chat.ui.components.NiroPrimaryButton
+import com.niro.chat.ui.components.NiroTextButton
+import com.niro.chat.ui.components.NiroTonalButton
 import com.niro.chat.ui.shell.LocalNiroHasNavigationRail
 import com.niro.chat.ui.theme.NiroSpacing
 import com.niro.chat.ui.theme.niroLiveRegion
@@ -51,6 +65,8 @@ import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -68,9 +84,16 @@ fun TasksScreen(
     sandboxRoot: File,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    desktopRunners: DesktopRunnerManager? = null,
 ) {
     var refreshToken by remember(sandboxRoot) { mutableIntStateOf(0) }
     var plan by remember(sandboxRoot, refreshToken) { mutableStateOf<Result<List<String>>?>(null) }
+    val runnerSessions by (desktopRunners?.sessions ?: remember {
+        MutableStateFlow(emptyList())
+    }).collectAsState()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
     LaunchedEffect(sandboxRoot, refreshToken) {
         plan = try {
             Result.success(withContext(Dispatchers.IO) { readPlan(sandboxRoot) })
@@ -85,6 +108,7 @@ fun TasksScreen(
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = WindowInsets.safeDrawing.union(WindowInsets.ime),
         topBar = {
             Box(
@@ -124,7 +148,16 @@ fun TasksScreen(
                     NiroIconButton(
                         icon = Icons.Filled.Refresh,
                         contentDescription = stringResource(R.string.niro_tasks_refresh_desc),
-                        onClick = { refreshToken += 1 },
+                        onClick = {
+                            refreshToken += 1
+                            desktopRunners?.let { manager ->
+                                scope.launch {
+                                    runnerSessions.filterNot { it.isTerminal }.forEach { run ->
+                                        manager.reattach(run.runId)
+                                    }
+                                }
+                            }
+                        },
                         modifier = Modifier.testTag("tasks.refresh"),
                     )
                 }
@@ -148,7 +181,7 @@ fun TasksScreen(
                     NiroLoading(label = stringResource(R.string.niro_tasks_loading))
                 }
 
-                current.isFailure -> Box(centered) {
+                current.isFailure && runnerSessions.isEmpty() -> Box(centered) {
                     NiroErrorBanner(
                         message = stringResource(R.string.niro_tasks_read_error),
                         modifier = Modifier.padding(NiroSpacing.lg).niroLiveRegion(),
@@ -156,7 +189,7 @@ fun TasksScreen(
                     )
                 }
 
-                items.isEmpty() -> Column(
+                items.isEmpty() && runnerSessions.isEmpty() -> Column(
                     centered.padding(NiroSpacing.lg),
                     verticalArrangement = Arrangement.Top,
                 ) {
@@ -172,56 +205,100 @@ fun TasksScreen(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(NiroSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
                 ) {
-                item {
-                    NiroGroupHeader(text = stringResource(R.string.niro_tasks_plan_header))
-                }
-                item {
-                    NiroGroupCard {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(NiroSpacing.lg),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = stringResource(R.string.niro_tasks_plan_count, items.size),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    if (items.isNotEmpty()) {
+                        item {
+                            NiroGroupHeader(text = stringResource(R.string.niro_tasks_plan_header))
                         }
-                        NiroDivider()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(NiroSpacing.lg),
-                        ) {
-                            Text(
-                                text = stringResource(R.string.niro_tasks_plan_readonly),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        item {
+                            NiroGroupCard {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(NiroSpacing.lg),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.niro_tasks_plan_count, items.size),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                NiroDivider()
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(NiroSpacing.lg),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.niro_tasks_plan_readonly),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                        itemsIndexed(items) { index, item ->
+                            NiroGroupCard {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = NiroSpacing.lg, vertical = NiroSpacing.md),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = "${index + 1}.",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.padding(end = NiroSpacing.md),
+                                    )
+                                    Text(
+                                        text = item,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
                         }
                     }
-                }
-                itemsIndexed(items) { index, item ->
-                    NiroGroupCard {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = NiroSpacing.lg, vertical = NiroSpacing.md),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = "${index + 1}.",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(end = NiroSpacing.md),
-                            )
-                            Text(
-                                text = item,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                overflow = TextOverflow.Ellipsis,
+
+                    if (runnerSessions.isNotEmpty()) {
+                        item {
+                            NiroGroupHeader(text = stringResource(R.string.niro_tasks_desktop_header))
+                        }
+                        items(runnerSessions.asReversed(), key = { it.runId }) { record ->
+                            DesktopRunReviewCard(
+                                record = record,
+                                onApprove = {
+                                    val approval = record.pendingApproval ?: return@DesktopRunReviewCard
+                                    val manager = desktopRunners ?: return@DesktopRunReviewCard
+                                    scope.launch {
+                                        manager.respondApproval(record.runId, approval.approvalId, approved = true)
+                                            .onFailure { snackbar.showSnackbar(it.message ?: "Approval failed.") }
+                                    }
+                                },
+                                onDeny = {
+                                    val approval = record.pendingApproval ?: return@DesktopRunReviewCard
+                                    val manager = desktopRunners ?: return@DesktopRunReviewCard
+                                    scope.launch {
+                                        manager.respondApproval(record.runId, approval.approvalId, approved = false)
+                                            .onFailure { snackbar.showSnackbar(it.message ?: "Rejection failed.") }
+                                    }
+                                },
+                                onReconnect = {
+                                    val manager = desktopRunners ?: return@DesktopRunReviewCard
+                                    scope.launch {
+                                        manager.reattach(record.runId)
+                                            .onFailure { snackbar.showSnackbar(it.message ?: "Reconnect failed.") }
+                                    }
+                                },
+                                onStop = {
+                                    val manager = desktopRunners ?: return@DesktopRunReviewCard
+                                    scope.launch {
+                                        manager.requestStop(record.runId)
+                                            .onFailure { snackbar.showSnackbar(it.message ?: "Stop request failed.") }
+                                    }
+                                },
                             )
                         }
                     }
@@ -230,6 +307,144 @@ fun TasksScreen(
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DesktopRunReviewCard(
+    record: RunnerRunRecord,
+    onApprove: () -> Unit,
+    onDeny: () -> Unit,
+    onReconnect: () -> Unit,
+    onStop: () -> Unit,
+) {
+    val statusText = when (record.terminalStatus) {
+        RunnerTerminalStatus.COMPLETED -> stringResource(R.string.niro_tasks_desktop_status_completed, record.exitCode ?: 0)
+        RunnerTerminalStatus.FAILED -> stringResource(R.string.niro_tasks_desktop_status_failed, record.exitCode ?: 1)
+        RunnerTerminalStatus.CANCELLED -> stringResource(R.string.niro_tasks_desktop_status_cancelled)
+        RunnerTerminalStatus.WORKSPACE_REVOKED -> stringResource(R.string.niro_tasks_desktop_status_revoked)
+        null -> when {
+            record.stopping -> stringResource(R.string.niro_tasks_desktop_status_stopping)
+            record.pendingApproval != null -> stringResource(R.string.niro_tasks_desktop_status_approval)
+            else -> stringResource(R.string.niro_tasks_desktop_status_running)
+        }
+    }
+
+    NiroGroupCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(NiroSpacing.lg)
+                .testTag("tasks.desktop.${record.runId}"),
+            verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+        ) {
+            Text(
+                text = record.prompt,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = "${record.adapterKind.label} · $statusText",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (record.terminalStatus == RunnerTerminalStatus.FAILED ||
+                    record.terminalStatus == RunnerTerminalStatus.WORKSPACE_REVOKED
+                ) {
+                    MaterialTheme.colorScheme.error
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+            )
+            if (record.planSteps.isNotEmpty()) {
+                record.planSteps.forEachIndexed { idx, step ->
+                    Text(
+                        text = "${idx + 1}. $step",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            record.pendingApproval?.let { approval ->
+                NiroDivider()
+                Text(
+                    text = stringResource(R.string.niro_tasks_desktop_approval_prompt, approval.summary, approval.command),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+                ) {
+                    NiroPrimaryButton(
+                        text = stringResource(R.string.niro_tasks_desktop_approve),
+                        onClick = onApprove,
+                        enabled = !record.stopping && !record.isTerminal,
+                    )
+                    NiroTonalButton(
+                        text = stringResource(R.string.niro_tasks_desktop_deny),
+                        onClick = onDeny,
+                        enabled = !record.stopping && !record.isTerminal,
+                    )
+                }
+            }
+            record.diff?.let { diff ->
+                NiroDivider()
+                Text(
+                    text = stringResource(R.string.niro_tasks_desktop_diff_summary, diff.branch, diff.files.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                diff.files.take(6).forEach { file ->
+                    Text(
+                        text = "${file.path} (${file.status}) +${file.additions}/-${file.deletions}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            record.testResult?.let { tests ->
+                NiroDivider()
+                Text(
+                    text = stringResource(
+                        R.string.niro_tasks_desktop_tests_summary,
+                        tests.exitCode,
+                        tests.passed,
+                        tests.failed,
+                        tests.skipped,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (tests.exitCode == 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                )
+                tests.diagnostics.take(4).forEach { diag ->
+                    val location = diag.line?.let { "${diag.file}:$it" } ?: diag.file
+                    Text(
+                        text = "${diag.name} ($location): ${diag.message}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = FontFamily.Monospace,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            NiroDivider()
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(NiroSpacing.sm),
+            ) {
+                NiroTonalButton(
+                    text = stringResource(R.string.niro_tasks_desktop_reconnect),
+                    onClick = onReconnect,
+                )
+                NiroTextButton(
+                    text = stringResource(
+                        if (record.stopping) R.string.niro_tasks_desktop_stopping else R.string.niro_tasks_desktop_stop,
+                    ),
+                    onClick = onStop,
+                    enabled = !record.stopping && !record.isTerminal,
+                )
+            }
+        }
+    }
 }
 
 /** The plan file lives at `todo/todo.txt` under the sandbox root the tools were registered with. */
