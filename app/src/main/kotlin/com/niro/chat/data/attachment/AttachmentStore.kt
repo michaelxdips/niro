@@ -1,7 +1,12 @@
 package com.niro.chat.data.attachment
 
 import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.io.InputStream
 import java.security.MessageDigest
+import java.util.Base64
+import java.util.UUID
 
 /**
  * Content-addressed media store for attachments.
@@ -72,6 +77,159 @@ class AttachmentStore(
             .recoverCatching { error -> throw Rejected(error.message ?: "could not read attachment") }
     }
 
+    fun exists(storedName: String): Boolean =
+        isStoredName(storedName) && File(root, storedName).isFile
+
+    fun fileSize(storedName: String): Long? {
+        if (!isStoredName(storedName)) return null
+        val file = File(root, storedName)
+        return if (file.isFile) file.length() else null
+    }
+
+    /**
+     * Streams [input] to a temporary `.part` file while hashing SHA-256, enforcing [maxBytes] both
+     * upfront via [declaredSize] and during reads so oversized streams never enter heap or linger.
+     */
+    fun storeStream(
+        input: InputStream,
+        mimeType: String,
+        declaredSize: Long? = null,
+    ): Result<Stored> {
+        val normalized = mimeType.substringBefore(';').trim().lowercase()
+        if (normalized !in allowedMimeTypes) {
+            return Result.failure(Rejected("unsupported attachment type: ${normalized.ifEmpty { "unknown" }}"))
+        }
+        if (declaredSize != null) {
+            if (declaredSize <= 0L) return Result.failure(Rejected("attachment is empty"))
+            if (declaredSize > maxBytes) {
+                return Result.failure(Rejected("attachment is larger than $maxBytes bytes"))
+            }
+        }
+        val extension = EXTENSIONS.getValue(normalized)
+        if (!root.isDirectory && !root.mkdirs()) {
+            return Result.failure(Rejected("attachment directory is not writable: $root"))
+        }
+        val tempPart = File(root, "upload-${UUID.randomUUID()}.$extension.part")
+        return runCatching {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buffer = ByteArray(STREAM_BUFFER_BYTES)
+            var total = 0L
+            FileOutputStream(tempPart).use { output ->
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    if (count == 0) continue
+                    total += count
+                    if (total > maxBytes) {
+                        throw Rejected("attachment is larger than $maxBytes bytes")
+                    }
+                    digest.update(buffer, 0, count)
+                    output.write(buffer, 0, count)
+                }
+                output.flush()
+            }
+            if (total <= 0L) {
+                throw Rejected("attachment is empty")
+            }
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            val storedName = "$sha256.$extension"
+            val target = File(root, storedName)
+            if (target.isFile && target.length() == total) {
+                tempPart.delete()
+                return@runCatching Stored(storedName, sha256, total, normalized)
+            }
+            if (!tempPart.renameTo(target)) {
+                tempPart.delete()
+                if (!target.isFile || target.length() != total) {
+                    error("could not finalise attachment $storedName")
+                }
+            }
+            Stored(storedName, sha256, total, normalized)
+        }.recoverCatching { error ->
+            tempPart.delete()
+            if (error is Rejected) throw error
+            throw Rejected(error.message ?: "could not store attachment")
+        }.also {
+            if (tempPart.exists()) tempPart.delete()
+        }
+    }
+
+    /**
+     * Streams a stored file into Base64 using 48 KiB (multiple of 3) chunks so peak memory does not
+     * hold both raw bytes and encoded characters simultaneously.
+     */
+    fun encodeBase64Streaming(
+        storedName: String,
+        maxBytes: Long = this.maxBytes,
+    ): Result<String> {
+        if (!isStoredName(storedName)) return Result.failure(Rejected("not a stored attachment name: $storedName"))
+        val file = File(root, storedName)
+        if (!file.isFile) return Result.failure(Rejected("attachment is missing: $storedName"))
+        val length = file.length()
+        if (length > maxBytes) {
+            return Result.failure(Rejected("attachment ($length bytes) exceeds turn limit ($maxBytes bytes)"))
+        }
+        return runCatching {
+            val encoder = Base64.getEncoder()
+            val expectedChars = (((length + 2L) / 3L) * 4L).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+            val out = StringBuilder(expectedChars)
+            val chunk = ByteArray(BASE64_CHUNK_BYTES)
+            FileInputStream(file).use { input ->
+                var filled = 0
+                while (true) {
+                    val count = input.read(chunk, filled, chunk.size - filled)
+                    if (count < 0) {
+                        if (filled > 0) {
+                            out.append(encoder.encodeToString(chunk.copyOf(filled)))
+                        }
+                        break
+                    }
+                    filled += count
+                    if (filled == chunk.size) {
+                        out.append(encoder.encodeToString(chunk))
+                        filled = 0
+                    }
+                }
+            }
+            out.toString()
+        }.recoverCatching { error ->
+            throw Rejected(error.message ?: "could not encode attachment")
+        }
+    }
+
+    fun copyToFile(storedName: String, destination: File): Result<Unit> {
+        if (!isStoredName(storedName)) return Result.failure(Rejected("not a stored attachment name: $storedName"))
+        val file = File(root, storedName)
+        if (!file.isFile) return Result.failure(Rejected("attachment is missing: $storedName"))
+        return runCatching {
+            destination.parentFile?.mkdirs()
+            val part = File(destination.parentFile, destination.name + ".part")
+            try {
+                FileInputStream(file).use { input ->
+                    FileOutputStream(part).use { output ->
+                        val buffer = ByteArray(STREAM_BUFFER_BYTES)
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            if (count > 0) output.write(buffer, 0, count)
+                        }
+                        output.flush()
+                    }
+                }
+                if (!part.renameTo(destination)) {
+                    part.delete()
+                    if (!destination.isFile || destination.length() != file.length()) {
+                        error("could not stage ${destination.name}")
+                    }
+                }
+            } finally {
+                if (part.exists()) part.delete()
+            }
+        }.recoverCatching { error ->
+            throw Rejected(error.message ?: "could not stage attachment")
+        }
+    }
+
     fun delete(storedName: String): Boolean =
         isStoredName(storedName) && File(root, storedName).delete()
 
@@ -88,6 +246,9 @@ class AttachmentStore(
     companion object {
         /** 20 MB: above every provider's practical inline-image ceiling, below "phone fills up". */
         const val DEFAULT_MAX_BYTES: Long = 20L * 1024 * 1024
+        private const val STREAM_BUFFER_BYTES: Int = 64 * 1024
+        /** Exact multiple of 3 so every full chunk emits unpadded Base64. */
+        private const val BASE64_CHUNK_BYTES: Int = 48 * 1024
 
         val DEFAULT_ALLOWED_MIME_TYPES: Set<String> = setOf(
             "image/png",

@@ -3,7 +3,24 @@ package com.niro.chat.data.attachment
 import com.niro.core.contracts.PendingAttachment
 import com.niro.tool.builtin.Sandbox
 import com.niro.tool.builtin.SandboxResolution
-import java.util.Base64
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.security.MessageDigest
+import java.util.UUID
+
+/** Memory & payload caps applied before reading attachments into a generation turn. */
+data class TurnMediaBudget(
+    val maxPerFileBytes: Long = AttachmentStore.DEFAULT_MAX_BYTES,
+    val maxTotalTurnBytes: Long = DEFAULT_MAX_TURN_BYTES,
+    val maxAttachmentsPerTurn: Int = DEFAULT_MAX_ATTACHMENTS,
+) {
+    companion object {
+        const val DEFAULT_MAX_TURN_BYTES: Long = 24L * 1024 * 1024
+        const val DEFAULT_MAX_ATTACHMENTS: Int = 10
+    }
+}
 
 /**
  * A picked file after validation, storage and (for documents) sandbox staging.
@@ -82,21 +99,217 @@ class AttachmentStager(
     }
 
     /**
+     * Streaming ingestion path (`GAP-066`) that validates MIME and [declaredSize] before reading from
+     * [input] and streams document bytes through temp `.part` files into storage and `tool-sandbox/inbox`.
+     */
+    fun stageStream(
+        input: InputStream,
+        fileName: String?,
+        declaredMime: String?,
+        declaredSize: Long? = null,
+        maxBytes: Long = AttachmentStore.DEFAULT_MAX_BYTES,
+    ): Result<StagedAttachment> {
+        val type = AttachmentTypes.classify(fileName, declaredMime)
+            ?: return Result.failure(
+                AttachmentStore.Rejected("unsupported attachment type: ${declaredMime.orEmpty().ifBlank { "unknown" }}"),
+            )
+        if (declaredSize != null) {
+            if (declaredSize <= 0L) return Result.failure(AttachmentStore.Rejected("attachment is empty"))
+            if (declaredSize > maxBytes) {
+                return Result.failure(AttachmentStore.Rejected("attachment is larger than $maxBytes bytes"))
+            }
+        }
+        val cleanDisplayName = fileName?.trim()?.take(120)?.ifBlank { null } ?: "attachment"
+
+        if (type.isImage) {
+            val raw = readBounded(input, maxBytes).getOrElse { return Result.failure(it) }
+            return stage(raw, cleanDisplayName, type.mimeType)
+        }
+
+        if (type.mimeType != ZIP) {
+            val stored = store.storeStream(input, type.mimeType, declaredSize)
+                .getOrElse { return Result.failure(it) }
+            if (stored.byteSize > maxBytes) {
+                return Result.failure(AttachmentStore.Rejected("attachment is larger than $maxBytes bytes"))
+            }
+            val sandboxPath = stageStoredDocumentInSandbox(stored.storedName, stored.sha256, fileName, stored.byteSize)
+                .getOrElse { return Result.failure(it) }
+            return Result.success(
+                StagedAttachment(
+                    kind = type.kind,
+                    token = stored.sha256,
+                    mimeType = stored.mimeType,
+                    byteSize = stored.byteSize,
+                    sha256 = stored.sha256,
+                    storedName = stored.storedName,
+                    displayName = cleanDisplayName,
+                    sandboxPath = sandboxPath,
+                ),
+            )
+        }
+
+        return stageZipStreamInSandbox(input, fileName, cleanDisplayName, maxBytes)
+    }
+
+    /** Returns every attachment whose underlying stored blob or sandbox file is missing. */
+    fun findMissing(staged: List<StagedAttachment>): List<StagedAttachment> =
+        staged.filter { attachment ->
+            val blobMissing = attachment.storedName != null && !store.exists(attachment.storedName)
+            val sandboxMissing = attachment.sandboxPath != null && run {
+                val resolved = sandbox.resolve(attachment.sandboxPath)
+                resolved !is SandboxResolution.Allowed || !resolved.file.isFile
+            }
+            blobMissing || sandboxMissing
+        }
+
+    /**
      * Pending payloads for one turn. Documents are not included: the model reads them through the
      * sandbox path in the prompt.
      *
-     * No message id is minted here; the engine owns that id and binds these inside admission.
+     * Enforces [budget] before reading/encoding blobs and uses chunked streaming Base64.
      */
-    fun pendingPayload(staged: List<StagedAttachment>): Result<List<PendingAttachment>> = runCatching {
-        staged.filter { it.kind == AttachmentKind.IMAGE }.map { attachment ->
+    fun pendingPayload(
+        staged: List<StagedAttachment>,
+        budget: TurnMediaBudget = TurnMediaBudget(),
+    ): Result<List<PendingAttachment>> = runCatching {
+        if (staged.size > budget.maxAttachmentsPerTurn) {
+            throw AttachmentStore.Rejected(
+                "too many attachments (${staged.size}); maximum per turn is ${budget.maxAttachmentsPerTurn}",
+            )
+        }
+        val missing = findMissing(staged)
+        if (missing.isNotEmpty()) {
+            val names = missing.joinToString(", ") { it.displayName }
+            throw AttachmentStore.Rejected("attached file(s) missing from storage: $names")
+        }
+        var totalImageBytes = 0L
+        val images = staged.filter { it.kind == AttachmentKind.IMAGE }
+        images.forEach { image ->
+            val storedName = image.storedName ?: error("image attachment has no stored copy")
+            val size = store.fileSize(storedName)
+                ?: throw AttachmentStore.Rejected("attachment is missing: ${image.displayName}")
+            if (size > budget.maxPerFileBytes) {
+                throw AttachmentStore.Rejected(
+                    "${image.displayName} ($size bytes) exceeds per-file limit (${budget.maxPerFileBytes} bytes)",
+                )
+            }
+            totalImageBytes += size
+            if (totalImageBytes > budget.maxTotalTurnBytes) {
+                throw AttachmentStore.Rejected(
+                    "turn attachments ($totalImageBytes bytes) exceed memory budget (${budget.maxTotalTurnBytes} bytes)",
+                )
+            }
+        }
+        images.map { attachment ->
             val storedName = attachment.storedName ?: error("image attachment has no stored copy")
-            val bytes = store.read(storedName).getOrThrow()
+            val base64 = store.encodeBase64Streaming(storedName, maxBytes = budget.maxPerFileBytes).getOrThrow()
             PendingAttachment(
                 token = attachment.token,
                 mimeType = attachment.mimeType,
-                base64 = Base64.getEncoder().encodeToString(bytes),
+                base64 = base64,
                 displayName = attachment.displayName,
             )
+        }
+    }
+
+    private fun readBounded(input: InputStream, maxBytes: Long): Result<ByteArray> = runCatching {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val count = input.read(buf)
+            if (count < 0) break
+            if (count == 0) continue
+            total += count
+            if (total > maxBytes) {
+                throw AttachmentStore.Rejected("attachment is larger than $maxBytes bytes")
+            }
+            out.write(buf, 0, count)
+        }
+        val bytes = out.toByteArray()
+        if (bytes.isEmpty()) throw AttachmentStore.Rejected("attachment is empty")
+        bytes
+    }
+
+    private fun stageStoredDocumentInSandbox(
+        storedName: String,
+        sha256: String,
+        fileName: String?,
+        expectedSize: Long,
+    ): Result<String> {
+        val name = "${sha256.take(12)}-${AttachmentTypes.sanitizeFileName(fileName)}"
+        val target = when (val resolved = sandbox.resolve("inbox/$name")) {
+            is SandboxResolution.Allowed -> resolved.file
+            is SandboxResolution.Refused -> return Result.failure(AttachmentStore.Rejected(resolved.reason))
+        }
+        if (!target.isFile || target.length() != expectedSize) {
+            store.copyToFile(storedName, target).getOrElse { return Result.failure(it) }
+        }
+        return Result.success(sandbox.displayName(target).replace('\\', '/'))
+    }
+
+    private fun stageZipStreamInSandbox(
+        input: InputStream,
+        fileName: String?,
+        cleanDisplayName: String,
+        maxBytes: Long,
+    ): Result<StagedAttachment> {
+        val inboxTemp = when (val resolved = sandbox.resolve("inbox/.zip-${UUID.randomUUID()}.part")) {
+            is SandboxResolution.Allowed -> resolved.file
+            is SandboxResolution.Refused -> return Result.failure(AttachmentStore.Rejected(resolved.reason))
+        }
+        return runCatching {
+            inboxTemp.parentFile?.mkdirs()
+            val digest = MessageDigest.getInstance("SHA-256")
+            val buf = ByteArray(64 * 1024)
+            var total = 0L
+            FileOutputStream(inboxTemp).use { output ->
+                while (true) {
+                    val count = input.read(buf)
+                    if (count < 0) break
+                    if (count == 0) continue
+                    total += count
+                    if (total > maxBytes) {
+                        throw AttachmentStore.Rejected("attachment is larger than $maxBytes bytes")
+                    }
+                    digest.update(buf, 0, count)
+                    output.write(buf, 0, count)
+                }
+                output.flush()
+            }
+            if (total <= 0L) throw AttachmentStore.Rejected("attachment is empty")
+            val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            val name = "${sha256.take(12)}-${AttachmentTypes.sanitizeFileName(fileName)}"
+            val target = when (val resolved = sandbox.resolve("inbox/$name")) {
+                is SandboxResolution.Allowed -> resolved.file
+                is SandboxResolution.Refused -> throw AttachmentStore.Rejected(resolved.reason)
+            }
+            if (!target.isFile || target.length() != total) {
+                if (!inboxTemp.renameTo(target)) {
+                    inboxTemp.delete()
+                    if (!target.isFile || target.length() != total) {
+                        error("could not stage zip archive")
+                    }
+                }
+            } else {
+                inboxTemp.delete()
+            }
+            StagedAttachment(
+                kind = AttachmentKind.DOCUMENT,
+                token = sha256,
+                mimeType = ZIP,
+                byteSize = total,
+                sha256 = sha256,
+                storedName = null,
+                displayName = cleanDisplayName,
+                sandboxPath = sandbox.displayName(target).replace('\\', '/'),
+            )
+        }.recoverCatching { error ->
+            inboxTemp.delete()
+            if (error is AttachmentStore.Rejected) throw error
+            throw AttachmentStore.Rejected(error.message ?: "could not stage archive")
+        }.also {
+            if (inboxTemp.exists()) inboxTemp.delete()
         }
     }
 
