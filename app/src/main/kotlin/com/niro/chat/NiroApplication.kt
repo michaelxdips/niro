@@ -496,22 +496,33 @@ class AppContainer(private val context: Context) {
      * runner reads this delegating object on every call, so a settings change applies to the next tool
      * without restarting anything.
      */
+    /** Execution profile store separating read-only PLAN, RESEARCH, and BUILD turns. */
+    val agentProfile: com.niro.chat.data.modes.AgentProfileStore =
+        com.niro.chat.data.modes.AgentProfileStore(File(context.filesDir, "agent-profile.json"))
+
     val policyRevision = java.util.concurrent.atomic.AtomicLong(0L)
-
-    val toolAuthorization: ToolAuthorization = object : com.niro.core.tools.ArgumentAwareAuthorization {
-        override fun decide(toolName: String, argumentsJson: String): ToolTier =
-            autonomy.get().decide(toolName, argumentsJson)
-
-        override fun decide(
-            scope: com.niro.core.contracts.ToolExecutionScope?,
-            toolName: String,
-            argumentsJson: String,
-        ): ToolTier = autonomy.get().decide(scope, toolName, argumentsJson)
-    }
 
     private val autonomy = java.util.concurrent.atomic.AtomicReference<com.niro.core.tools.ArgumentAwareAuthorization>(
         com.niro.core.tools.DenyFirstAuthorization(),
     )
+
+    private val profiledAutonomy: com.niro.core.tools.ArgumentAwareAuthorization =
+        com.niro.chat.data.modes.AgentProfileAuthorization(
+            delegate = object : com.niro.core.tools.ArgumentAwareAuthorization {
+                override fun decide(toolName: String, argumentsJson: String): ToolTier =
+                    autonomy.get().decide(toolName, argumentsJson)
+
+                override fun decide(
+                    scope: com.niro.core.contracts.ToolExecutionScope?,
+                    toolName: String,
+                    argumentsJson: String,
+                ): ToolTier = autonomy.get().decide(scope, toolName, argumentsJson)
+            },
+            activeProfile = { agentProfile.state.value },
+            effectLookup = { name -> toolRegistry.get(name)?.effect },
+        )
+
+    val toolAuthorization: ToolAuthorization = profiledAutonomy
 
     /** The conversation the user is looking at, so a CONVERSATION-scope grant applies to it. */
     @Volatile
@@ -567,6 +578,18 @@ class AppContainer(private val context: Context) {
     val projectReferences: com.niro.chat.data.projects.ProjectReferenceStore by lazy {
         com.niro.chat.data.projects.ProjectReferenceStore(artifactSandbox)
     }
+
+    /** Per-project reference document indexer with chunk provenance and project isolation. */
+    val projectDocIndexer: com.niro.chat.data.rag.ProjectDocumentIndexer by lazy {
+        com.niro.chat.data.rag.ProjectDocumentIndexer(
+            referenceStore = projectReferences,
+            indexFile = File(context.filesDir, "project-doc-index.json"),
+        )
+    }
+
+    /** Discovers in-scope AGENTS.md files and resolves @file/@folder mention previews. */
+    val projectContextResolver: com.niro.chat.data.projects.ProjectContextResolver =
+        com.niro.chat.data.projects.ProjectContextResolver()
 
     /**
      * The same content-addressed store the edit tools write, so the Files explorer shows the history
@@ -741,6 +764,40 @@ class AppContainer(private val context: Context) {
                                 onSuccess = { com.niro.core.contracts.ToolResult.Success(it) },
                                 onFailure = { com.niro.core.contracts.ToolResult.Failure(it.message ?: "research report unavailable") },
                             )
+                        }
+                    },
+                )
+            }
+            if (toolRegistry.get("project_search_docs") == null) {
+                toolRegistry.register(
+                    object : com.niro.core.contracts.ToolProvider {
+                        override val name: String = "project_search_docs"
+                        override val effect: com.niro.core.contracts.ToolEffect = com.niro.core.contracts.ToolEffect.READ_ONLY
+                        override val description: String =
+                            "Search indexed reference documents scoped strictly to a projectId."
+                        override fun parametersSchema(): String =
+                            """{"type":"object","properties":{"project_id":{"type":"string"},"query":{"type":"string"},"limit":{"type":"integer"}},"required":["project_id","query"]}"""
+                        override suspend fun execute(argumentsJson: String): com.niro.core.contracts.ToolResult {
+                            val obj = runCatching {
+                                kotlinx.serialization.json.Json.parseToJsonElement(argumentsJson)
+                            }.getOrNull() as? kotlinx.serialization.json.JsonObject
+                                ?: return com.niro.core.contracts.ToolResult.Failure("invalid arguments")
+                            val projectId = (obj["project_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+                                ?: return com.niro.core.contracts.ToolResult.Failure("missing required argument: project_id")
+                            val query = (obj["query"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+                                ?: return com.niro.core.contracts.ToolResult.Failure("missing required argument: query")
+                            val limit = (obj["limit"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 8
+                            projectDocIndexer.syncProject(projectId)
+                            val hits = projectDocIndexer.search(projectId, query, limit)
+                            return if (hits.isEmpty()) {
+                                com.niro.core.contracts.ToolResult.Success("No matching project document chunks found.")
+                            } else {
+                                com.niro.core.contracts.ToolResult.Success(
+                                    hits.joinToString("\n") { h ->
+                                        "${h.fileName}#chunk${h.chunkIndex}[${h.charStart}..${h.charEnd}] (${h.contentHash.take(8)}): ${h.snippet}"
+                                    },
+                                )
+                            }
                         }
                     },
                 )
