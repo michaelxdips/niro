@@ -155,6 +155,36 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    val offlineInbox: com.niro.chat.data.intake.OfflineShareInboxStore by lazy {
+        com.niro.chat.data.intake.OfflineShareInboxStore(File(context.filesDir, "offline-inbox.json"))
+    }
+
+    val deepResearch: com.niro.chat.research.DeepResearchEngine by lazy {
+        com.niro.chat.research.DeepResearchEngine(
+            storeFile = File(context.filesDir, "research-jobs.json"),
+            fetcher = com.niro.chat.research.ResearchFetcher { target ->
+                val fetchTool = toolRegistry.get("web_fetch")
+                    ?: return@ResearchFetcher Result.failure(IllegalStateException("web_fetch unavailable"))
+                when (val res = fetchTool.execute("""{"url":"${target.locator.replace("\"", "\\\"")}"}""")) {
+                    is com.niro.core.contracts.ToolResult.Success -> {
+                        val content = res.content
+                        Result.success(
+                            com.niro.chat.research.FetchedSource(
+                                locator = target.locator,
+                                title = target.locator,
+                                quote = content.take(280),
+                                pageOrOffset = "web",
+                                rawText = content,
+                            ),
+                        )
+                    }
+                    is com.niro.core.contracts.ToolResult.Failure -> Result.failure(IllegalStateException(res.message))
+                    com.niro.core.contracts.ToolResult.Denied -> Result.failure(IllegalStateException("web_fetch denied"))
+                }
+            },
+        )
+    }
+
     val githubConnector: com.niro.chat.connectors.GitHubDeviceFlowConnector by lazy {
         com.niro.chat.connectors.GitHubDeviceFlowConnector(
             clientId = "",
@@ -691,6 +721,30 @@ class AppContainer(private val context: Context) {
                 driveConnector = driveConnector,
                 githubConnector = githubConnector,
             ).sync()
+            if (toolRegistry.get("deep_research_report") == null) {
+                toolRegistry.register(
+                    object : com.niro.core.contracts.ToolProvider {
+                        override val name: String = "deep_research_report"
+                        override val effect: com.niro.core.contracts.ToolEffect = com.niro.core.contracts.ToolEffect.READ_ONLY
+                        override val description: String =
+                            "Read the Markdown citation report for an existing Deep Research job id."
+                        override fun parametersSchema(): String =
+                            """{"type":"object","properties":{"job_id":{"type":"string"}},"required":["job_id"]}"""
+                        override suspend fun execute(argumentsJson: String): com.niro.core.contracts.ToolResult {
+                            val obj = runCatching {
+                                kotlinx.serialization.json.Json.parseToJsonElement(argumentsJson)
+                            }.getOrNull() as? kotlinx.serialization.json.JsonObject
+                                ?: return com.niro.core.contracts.ToolResult.Failure("invalid arguments")
+                            val id = (obj["job_id"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.takeIf { it.isNotBlank() }
+                                ?: return com.niro.core.contracts.ToolResult.Failure("missing required argument: job_id")
+                            return deepResearch.exportMarkdown(id).fold(
+                                onSuccess = { com.niro.core.contracts.ToolResult.Success(it) },
+                                onFailure = { com.niro.core.contracts.ToolResult.Failure(it.message ?: "research report unavailable") },
+                            )
+                        }
+                    },
+                )
+            }
         }
     }
 
