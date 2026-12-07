@@ -233,6 +233,14 @@ interface ChatDao {
     @Query(ChatSql.FINALIZE_MESSAGE_PRESERVING_CONTENT)
     suspend fun finalizeMessagePreservingContent(messageId: String, runId: String, finalizedAtEpochMs: Long): Int
 
+    /** Crash recovery: cancels interrupted runs and finalizes their unfinalized messages atomically. */
+    @Transaction
+    suspend fun recoverInterruptedRunsAndMessages(nowEpochMs: Long): Int {
+        val cancelled = cancelInterruptedRuns(nowEpochMs)
+        finalizeRecoveredMessages(nowEpochMs)
+        return cancelled
+    }
+
     /** Crash recovery: any Run left active by a dead process becomes CANCELLED, never "still running". */
     @Query(ChatSql.CANCEL_INTERRUPTED_RUNS)
     suspend fun cancelInterruptedRuns(nowEpochMs: Long): Int

@@ -805,10 +805,7 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
 
                 override fun cancel(runId: String) {
                     viewModelScope.launch {
-                        val conversationId = runCatching {
-                            container.database.chatDao().run(runId)?.conversationId
-                        }.getOrNull() ?: return@launch
-                        engine.stop(ConversationId(conversationId))
+                        engine.stopRun(RunId(runId))
                     }
                 }
             },

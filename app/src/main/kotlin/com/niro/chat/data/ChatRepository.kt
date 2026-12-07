@@ -100,11 +100,8 @@ class ChatRepository(private val database: ChatDatabase) {
      * left unfinalized is finalized so history reads as a finished (truncated) answer instead of an
      * answer that is "still streaming" forever.
      */
-    suspend fun recoverInterrupted(nowEpochMs: Long): Int {
-        val cancelled = dao.cancelInterruptedRuns(nowEpochMs)
-        dao.finalizeRecoveredMessages(nowEpochMs)
-        return cancelled
-    }
+    suspend fun recoverInterrupted(nowEpochMs: Long): Int =
+        dao.recoverInterruptedRunsAndMessages(nowEpochMs)
 
     companion object {
         /** One page of transcript history: enough for a screen and its overscroll, no more. */

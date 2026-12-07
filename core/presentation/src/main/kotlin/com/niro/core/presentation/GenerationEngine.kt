@@ -180,6 +180,8 @@ class GenerationEngine(
         val toolResults: MutableList<ToolRoundResult> = mutableListOf(),
         val roundReasoning: StringBuilder = StringBuilder(),
         var roundSignature: String? = null,
+        val started: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(false),
+        val settled: java.util.concurrent.atomic.AtomicBoolean = java.util.concurrent.atomic.AtomicBoolean(false),
         var state: RunState = RunState.STREAMING,
     )
 
@@ -476,6 +478,7 @@ class GenerationEngine(
     }
 
     private suspend fun runStream(active: ActiveRun) {
+        active.started.set(true)
         val run = active.run
         // One step per provider round, including the first. Exhaustion is a state, not an
         // exception: the Run stays live and waits for an explicit Continue.
@@ -617,6 +620,7 @@ class GenerationEngine(
             publishOverlay(active, RunState.WAITING_FOR_TOOL)
             return
         }
+        if (!active.settled.compareAndSet(false, true)) return
 
         val content = active.buffer.toString()
         val reasoning = active.thinking.toString().ifEmpty { null }
@@ -767,27 +771,45 @@ class GenerationEngine(
     private suspend fun drainQueue(conversationId: ConversationId, parentMessageId: MessageId? = null) {
         if (activeRuns.containsKey(conversationId)) return
         val queue = queues[conversationId] ?: return
-        val next = queue.removeFirstOrNull() ?: run {
+        val next = queue.firstOrNull() ?: run {
             queues.remove(conversationId)
             return
         }
-        if (queue.isEmpty()) queues.remove(conversationId)
-        // The turn becomes durable as a real user message inside admitDirect; only then is the
-        // queued record redundant, so a crash before this point still restores it on restart.
-        store.removeQueuedTurn(next.clientId)
-        admitDirect(
-            conversationId = next.conversationId,
-            text = next.text,
-            provider = next.provider,
-            credential = next.credential,
-            modelId = next.modelId,
-            systemPrompt = next.systemPrompt,
-            history = next.history,
-            options = next.options,
-            // Attach the queued turn to the branch leaf the previous Run just finalized, not to the
-            // leaf that existed when the turn was admitted.
-            parentMessageId = parentMessageId ?: next.parentMessageId,
-        )
+        val admitted = try {
+            admitDirect(
+                conversationId = next.conversationId,
+                text = next.text,
+                provider = next.provider,
+                credential = next.credential,
+                modelId = next.modelId,
+                systemPrompt = next.systemPrompt,
+                history = next.history,
+                options = next.options,
+                // Attach the queued turn to the branch leaf the previous Run just finalized, not to the
+                // leaf that existed when the turn was admitted.
+                parentMessageId = parentMessageId ?: next.parentMessageId,
+            )
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            val reason = error.message ?: "queued admission failed"
+            _lastError.value = GenerationError.Persistence(reason)
+            publishSendState(conversationId) {
+                it.copy(
+                    phase = SendPhase.FAILED,
+                    activeRunId = null,
+                    queued = queueSnapshot(conversationId),
+                    error = reason,
+                )
+            }
+            return
+        }
+        if (admitted is SendResult.Accepted) {
+            queue.removeFirstOrNull()
+            if (queue.isEmpty()) queues.remove(conversationId)
+            store.removeQueuedTurn(next.clientId)
+            publishSendState(conversationId) { it.copy(queued = queueSnapshot(conversationId)) }
+        }
     }
 
     /**
@@ -805,6 +827,14 @@ class GenerationEngine(
     fun stop(conversationId: ConversationId) {
         cancelQueued(conversationId)
         activeRuns[conversationId]?.let(::cancelActive)
+    }
+
+    /** Stops strictly the active Run matching [runId]; returns false if another or no run is active. */
+    fun stopRun(runId: RunId): Boolean {
+        val active = activeRuns.values.firstOrNull { it.run.id == runId } ?: return false
+        cancelQueued(active.run.conversationId)
+        cancelActive(active)
+        return true
     }
 
     /**
@@ -827,10 +857,13 @@ class GenerationEngine(
 
     private fun cancelActive(active: ActiveRun) {
         val job = active.job
+        val wasStarted = active.started.get()
         if (job != null && job.isActive) {
             job.cancel()
-        } else {
-            // A Run paused on a tool round has no running job; settle it explicitly.
+        }
+        if (job == null || !job.isActive || !wasStarted) {
+            // Either paused on a tool round with no running job, or cancelled before runStream's
+            // catch/settle block could execute: settle explicitly once.
             scope.launch {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                     settle(active, GenerationError.Cancelled(), null)
@@ -858,6 +891,7 @@ class GenerationEngine(
             scope.launch { runCatching { persistBudgetPause(active) } }
             return ToolContinuation.CONTINUE_REQUIRED
         }
+        active.started.set(false)
         active.state = RunState.STREAMING
         val job = scope.launch(start = CoroutineStart.LAZY) { runStream(active) }
         active.job = job
@@ -877,6 +911,7 @@ class GenerationEngine(
         val active = activeRuns.values.firstOrNull { it.run.id == runId } ?: return ToolContinuation.UNKNOWN_RUN
         if (active.state != RunState.AWAITING_CONTINUE) return ToolContinuation.NOT_WAITING_FOR_TOOL
         active.budget.extend(extraSteps)
+        active.started.set(false)
         active.state = RunState.STREAMING
         val job = scope.launch(start = CoroutineStart.LAZY) { runStream(active) }
         active.job = job
@@ -1022,18 +1057,41 @@ class GenerationEngine(
         val histories = records.map { historyFor(it) }
         records.forEachIndexed { index, record ->
             if (index == 0 && idle) {
-                store.removeQueuedTurn(record.clientId)
-                admitDirect(
-                    conversationId = conversationId,
-                    text = record.text,
-                    provider = provider,
-                    credential = credential,
-                    modelId = modelId,
-                    systemPrompt = systemPrompt,
-                    history = histories[index],
-                    options = options,
-                    parentMessageId = record.parentMessageId,
-                )
+                val admitted = try {
+                    admitDirect(
+                        conversationId = conversationId,
+                        text = record.text,
+                        provider = provider,
+                        credential = credential,
+                        modelId = modelId,
+                        systemPrompt = systemPrompt,
+                        history = histories[index],
+                        options = options,
+                        parentMessageId = record.parentMessageId,
+                    )
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+                if (admitted is SendResult.Accepted) {
+                    store.removeQueuedTurn(record.clientId)
+                } else {
+                    queue.addLast(
+                        QueuedSend(
+                            clientId = record.clientId,
+                            conversationId = conversationId,
+                            text = record.text,
+                            parentMessageId = record.parentMessageId,
+                            provider = provider,
+                            credential = credential,
+                            modelId = modelId,
+                            systemPrompt = systemPrompt,
+                            history = histories[index],
+                            options = options,
+                        ),
+                    )
+                }
             } else {
                 queue.addLast(
                     QueuedSend(
