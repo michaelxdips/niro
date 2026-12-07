@@ -35,6 +35,13 @@ interface LlmProvider {
     fun stream(request: GenerationRequest, credential: ProviderCredential): Flow<StreamEvent>
 }
 
+/** Structured JSON Schema response format constraint requested by the caller. */
+data class StructuredOutputSchema(
+    val name: String,
+    val schemaJson: String,
+    val strict: Boolean = true,
+)
+
 /** Wire support of the per-send controls the UI exposes. Every flag defaults to supported. */
 data class ProviderCapabilities(
     val temperature: Boolean = true,
@@ -48,6 +55,8 @@ data class ProviderCapabilities(
      * user's file.
      */
     val attachments: Boolean = false,
+    /** True when the adapter maps [GenerationRequest.responseSchema] onto its native wire format. */
+    val structuredOutput: Boolean = false,
 )
 
 data class ModelDescriptor(
@@ -57,6 +66,9 @@ data class ModelDescriptor(
     val supportsTools: Boolean = false,
     val contextWindowTokens: Int? = null,
     val maxOutputTokens: Int? = null,
+    val supportsReasoning: Boolean? = null,
+    val supportsStructuredOutput: Boolean? = null,
+    val supportsAudio: Boolean = false,
 )
 
 /** Never logged, never persisted in plaintext: only the secure store may materialise this. */
@@ -112,6 +124,8 @@ data class GenerationRequest(
      * list for a vision-less model, the engine refuses the send before any network byte.
      */
     val attachments: List<GenerationAttachment> = emptyList(),
+    /** Optional structured JSON Schema constraint validated before applying output. */
+    val responseSchema: StructuredOutputSchema? = null,
 )
 
 /**
@@ -151,6 +165,8 @@ data class GenerationOptions(
      * this to 8 so it answers and returns a summary instead of exploring on the parent's budget.
      */
     val iterationBudgetSteps: Int = DEFAULT_ITERATION_STEPS,
+    /** Optional structured JSON Schema constraint passed through to [GenerationRequest]. */
+    val responseSchema: StructuredOutputSchema? = null,
 ) {
     companion object {
         /** Mirrors `IterationBudget.DEFAULT_STEPS` without making contracts depend on the tool module. */

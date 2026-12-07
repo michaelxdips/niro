@@ -39,6 +39,7 @@ class OpenAiResponsesProvider(
     override fun capabilities(): ProviderCapabilities = ProviderCapabilities(
         // Responses input items carry images as `input_image` with a data URL.
         attachments = true,
+        structuredOutput = true,
     )
 
     override suspend fun listModels(credential: ProviderCredential): Result<List<ModelDescriptor>> =
@@ -240,6 +241,16 @@ class OpenAiResponsesProvider(
                 }
             }
             putJsonArray("input") { addInputItems(request) }
+            request.responseSchema?.let { schema ->
+                putJsonObject("text") {
+                    putJsonObject("format") {
+                        put("type", "json_schema")
+                        put("name", schema.name)
+                        put("strict", schema.strict)
+                        put("schema", parseJsonObject(schema.schemaJson) ?: buildJsonObject { })
+                    }
+                }
+            }
             if (request.tools.isNotEmpty() || request.webSearchEnabled) {
                 putJsonArray("tools") {
                     // Responses tools are flat entries, so the hosted tool sits beside function tools.

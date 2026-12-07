@@ -43,6 +43,9 @@ enum class ReasoningStyle {
     /** DeepSeek Chat/Reasoner (`reasoning_content` replay inside active tool rounds, no effort toggle). */
     DEEPSEEK,
 
+    /** MiniMax OpenAI-compatible mode (`<think>` + `reasoning_content` replay inside active tool rounds). */
+    MINIMAX,
+
     /** Endpoint exposes no thinking toggle; [ProviderCapabilities.thinking] reports unsupported. */
     NONE,
 }
@@ -69,6 +72,7 @@ class OpenAiCompatibleProvider(
             thinking = reasoningStyle != ReasoningStyle.NONE && reasoningStyle != ReasoningStyle.DEEPSEEK,
             // Chat completions carries images as `image_url` data URLs; see [addChatMessage].
             attachments = true,
+            structuredOutput = true,
         )
 
     override suspend fun listModels(credential: ProviderCredential): Result<List<ModelDescriptor>> =
@@ -226,7 +230,17 @@ class OpenAiCompatibleProvider(
                 ReasoningStyle.OPENAI_EFFORT -> put("reasoning_effort", openaiEffort(request.reasoningEffort))
                 ReasoningStyle.OPENROUTER -> putJsonObject("reasoning") { put("effort", request.reasoningEffort.wireId) }
                 ReasoningStyle.QWEN_ENABLE_THINKING -> put("enable_thinking", true)
-                ReasoningStyle.DEEPSEEK, ReasoningStyle.NONE -> Unit
+                ReasoningStyle.DEEPSEEK, ReasoningStyle.MINIMAX, ReasoningStyle.NONE -> Unit
+            }
+            request.responseSchema?.let { schema ->
+                putJsonObject("response_format") {
+                    put("type", "json_schema")
+                    putJsonObject("json_schema") {
+                        put("name", schema.name)
+                        put("strict", schema.strict)
+                        put("schema", Json.parseToJsonElement(schema.schemaJson))
+                    }
+                }
             }
             putJsonArray("messages") {
                 request.systemPrompt?.let { prompt ->
@@ -239,6 +253,7 @@ class OpenAiCompatibleProvider(
                             put("role", "assistant")
                             put("content", kotlinx.serialization.json.JsonNull)
                             if (reasoningStyle == ReasoningStyle.DEEPSEEK ||
+                                reasoningStyle == ReasoningStyle.MINIMAX ||
                                 (request.thinkingEnabled && !request.assistantReasoning.isNullOrEmpty())
                             ) {
                                 put("reasoning_content", request.assistantReasoning.orEmpty())

@@ -41,6 +41,7 @@ class GeminiProvider(
     override fun capabilities(): ProviderCapabilities = ProviderCapabilities(
         // Contents parts carry images as `inline_data` base64 blobs.
         attachments = true,
+        structuredOutput = true,
     )
 
     override suspend fun listModels(credential: ProviderCredential): Result<List<ModelDescriptor>> =
@@ -184,6 +185,10 @@ class GeminiProvider(
                         put("includeThoughts", true)
                         put("thinkingBudget", budget)
                     }
+                }
+                request.responseSchema?.let { schema ->
+                    put("responseMimeType", "application/json")
+                    put("responseSchema", parseJsonObject(schema.schemaJson) ?: buildJsonObject { })
                 }
             }
             if (request.tools.isNotEmpty() || request.webSearchEnabled) {

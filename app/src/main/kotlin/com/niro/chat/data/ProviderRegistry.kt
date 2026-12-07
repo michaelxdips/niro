@@ -32,6 +32,7 @@ object ProviderCatalog {
     val builtIns: List<BuiltInProvider> = listOf(
         BuiltInProvider("openai", "OpenAI", "https://api.openai.com/v1", CustomProviderConfig.ApiFormat.OPENAI, implemented = true),
         BuiltInProvider("deepseek", "DeepSeek", "https://api.deepseek.com/v1", CustomProviderConfig.ApiFormat.OPENAI, implemented = true),
+        BuiltInProvider("minimax", "MiniMax", "https://api.minimax.io/v1", CustomProviderConfig.ApiFormat.OPENAI, implemented = true),
         BuiltInProvider("qwen", "Qwen", "https://dashscope.aliyuncs.com/compatible-mode/v1", CustomProviderConfig.ApiFormat.OPENAI, implemented = true),
         BuiltInProvider("groq", "Groq", "https://api.groq.com/openai/v1", CustomProviderConfig.ApiFormat.OPENAI, implemented = true),
         BuiltInProvider("openrouter", "Open Router", "https://openrouter.ai/api/v1", CustomProviderConfig.ApiFormat.OPENAI, implemented = true),
@@ -125,10 +126,12 @@ data class ProviderConfig(
 
 /** Model catalogue entry → wire descriptor. One place, so every adapter sees the same shape. */
 private fun List<KnownModel>.toDescriptors(): List<com.niro.core.contracts.ModelDescriptor> = map { model ->
-    com.niro.core.contracts.ModelDescriptor(
-        modelId = ModelId(model.modelId),
-        displayName = model.displayName,
-        contextWindowTokens = model.contextWindowTokens,
+    com.niro.provider.cloud.ModelCapabilityMatrix.enrich(
+        com.niro.core.contracts.ModelDescriptor(
+            modelId = ModelId(model.modelId),
+            displayName = model.displayName,
+            contextWindowTokens = model.contextWindowTokens,
+        ),
     )
 }
 
@@ -143,5 +146,6 @@ private fun reasoningStyleFor(providerId: String): ReasoningStyle = when (provid
     "openrouter" -> ReasoningStyle.OPENROUTER
     "qwen" -> ReasoningStyle.QWEN_ENABLE_THINKING
     "deepseek" -> ReasoningStyle.DEEPSEEK
+    "minimax" -> ReasoningStyle.MINIMAX
     else -> ReasoningStyle.OPENAI_EFFORT
 }
