@@ -125,6 +125,46 @@ class AppContainer(private val context: Context) {
         )
     }
 
+    val connectorCatalog: com.niro.chat.connectors.ConnectorCatalogStore by lazy {
+        com.niro.chat.connectors.ConnectorCatalogStore(File(context.filesDir, "connector-catalog.json"))
+    }
+
+    val driveGrants: com.niro.chat.connectors.DriveScopedGrantStore by lazy {
+        com.niro.chat.connectors.DriveScopedGrantStore(connectorCatalog)
+    }
+
+    val intentDraftLauncher: com.niro.chat.connectors.IntentDraftLauncher by lazy {
+        com.niro.chat.connectors.IntentDraftLauncher(context)
+    }
+
+    val driveConnector: com.niro.chat.connectors.DriveFileConnector by lazy {
+        com.niro.chat.connectors.DriveFileConnector(
+            grantStore = driveGrants,
+            catalog = connectorCatalog,
+            reader = { grant ->
+                val uri = runCatching { android.net.Uri.parse(grant.fileId) }.getOrNull()
+                    ?: return@DriveFileConnector Result.failure(
+                        com.niro.chat.connectors.ConnectorError.InvalidInput("Invalid Drive URI grant"),
+                    )
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use {
+                        it.readText().take(64 * 1024)
+                    } ?: error("Drive file could not be opened")
+                }
+            },
+        )
+    }
+
+    val githubConnector: com.niro.chat.connectors.GitHubDeviceFlowConnector by lazy {
+        com.niro.chat.connectors.GitHubDeviceFlowConnector(
+            clientId = "",
+            catalog = connectorCatalog,
+            readToken = { id -> (credentials.read(id) as? CredentialRead.Readable)?.value },
+            saveToken = { id, token -> credentials.put(id, token) },
+            deleteToken = { id -> credentials.remove(id) },
+        )
+    }
+
     /** Opt-in paired desktop/server runners (Wave 3). Off until Layer 2 + explicit pairing. */
     val desktopRunners: com.niro.chat.remote.DesktopRunnerManager by lazy {
         com.niro.chat.remote.DesktopRunnerManager(
@@ -642,6 +682,15 @@ class AppContainer(private val context: Context) {
         }
         syncScope.launch {
             layer2.settings.collect { config -> remoteTools.apply(config) }
+        }
+        syncScope.launch {
+            com.niro.chat.connectors.ConnectorToolSync(
+                registry = toolRegistry,
+                catalog = connectorCatalog,
+                intentLauncher = { spec -> intentDraftLauncher.openDraft(spec) },
+                driveConnector = driveConnector,
+                githubConnector = githubConnector,
+            ).sync()
         }
     }
 

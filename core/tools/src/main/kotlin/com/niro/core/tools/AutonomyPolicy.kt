@@ -140,6 +140,7 @@ class DenyFirstAuthorization(
             "ssh_exec",
             "runner_start_session",
             "runner_run_tests",
+            "connector_draft_intent",
         )
 
         /** Paths and names that no mode and no grant may ever open. */
