@@ -64,6 +64,23 @@ object ScheduledTaskSql {
         WHERE id = :id AND state = 'active'
     """
 
+    /** Atomically takes ownership of one due task with a unique firing lease token in `lastRunId`. */
+    const val CLAIM_WITH_LEASE = """
+        UPDATE scheduled_tasks
+        SET state = 'running', lastRunAtEpochMs = :nowEpochMs, lastRunId = :leaseToken,
+            updatedAtEpochMs = :nowEpochMs
+        WHERE id = :id AND state = 'active'
+          AND nextRunAtEpochMs IS NOT NULL AND nextRunAtEpochMs <= :nowEpochMs
+    """
+
+    /** Atomically claims a task for immediate execution while enforcing the firing lease token. */
+    const val CLAIM_NOW_WITH_LEASE = """
+        UPDATE scheduled_tasks
+        SET state = 'running', lastRunAtEpochMs = :nowEpochMs, lastRunId = :leaseToken,
+            updatedAtEpochMs = :nowEpochMs
+        WHERE id = :id AND state = 'active'
+    """
+
     /** Only a claimed (`running`) task can be finished, so a late result cannot overwrite a newer one. */
     const val FINISH = """
         UPDATE scheduled_tasks
@@ -71,6 +88,21 @@ object ScheduledTaskSql {
             nextRunAtEpochMs = :nextRunAtEpochMs, consecutiveFailures = :consecutiveFailures,
             updatedAtEpochMs = :nowEpochMs
         WHERE id = :id AND state = 'running'
+    """
+
+    /** Lease-checked completion: writes zero rows if reset + re-claim replaced this firing's lease. */
+    const val FINISH_WITH_LEASE = """
+        UPDATE scheduled_tasks
+        SET state = :state, lastOutcome = :outcome, lastRunId = :lastRunId,
+            nextRunAtEpochMs = :nextRunAtEpochMs, consecutiveFailures = :consecutiveFailures,
+            updatedAtEpochMs = :nowEpochMs
+        WHERE id = :id AND state = 'running' AND lastRunId = :expectedLeaseToken
+    """
+
+    const val UPDATE_NEXT_RUN = """
+        UPDATE scheduled_tasks
+        SET nextRunAtEpochMs = :nextRunAtEpochMs, updatedAtEpochMs = :nowEpochMs
+        WHERE id = :id AND state = 'active'
     """
 
     const val PAUSE = """
@@ -127,6 +159,12 @@ interface ScheduledTaskDao {
     @Query(ScheduledTaskSql.CLAIM_NOW)
     suspend fun claimNow(id: String, nowEpochMs: Long): Int
 
+    @Query(ScheduledTaskSql.CLAIM_WITH_LEASE)
+    suspend fun claimWithLease(id: String, leaseToken: String, nowEpochMs: Long): Int
+
+    @Query(ScheduledTaskSql.CLAIM_NOW_WITH_LEASE)
+    suspend fun claimNowWithLease(id: String, leaseToken: String, nowEpochMs: Long): Int
+
     @Query(ScheduledTaskSql.FINISH)
     suspend fun finish(
         id: String,
@@ -137,6 +175,21 @@ interface ScheduledTaskDao {
         consecutiveFailures: Int,
         nowEpochMs: Long,
     ): Int
+
+    @Query(ScheduledTaskSql.FINISH_WITH_LEASE)
+    suspend fun finishWithLease(
+        id: String,
+        expectedLeaseToken: String,
+        state: String,
+        outcome: String,
+        lastRunId: String?,
+        nextRunAtEpochMs: Long?,
+        consecutiveFailures: Int,
+        nowEpochMs: Long,
+    ): Int
+
+    @Query(ScheduledTaskSql.UPDATE_NEXT_RUN)
+    suspend fun updateNextRun(id: String, nextRunAtEpochMs: Long, nowEpochMs: Long): Int
 
     @Query(ScheduledTaskSql.PAUSE)
     suspend fun pause(id: String, nowEpochMs: Long): Int

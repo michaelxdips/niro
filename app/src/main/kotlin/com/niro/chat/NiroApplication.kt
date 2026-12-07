@@ -591,6 +591,64 @@ class AppContainer(private val context: Context) {
         return runCatching { RetryingProvider(providers.create(config)) }.getOrNull()
     }
 
+    /** Executes one scheduled task cleanly even during cold start without UI or ViewModel. */
+    suspend fun executeScheduledTask(task: com.niro.tool.builtin.ScheduledTaskView): Result<com.niro.chat.schedule.ScheduledExecutionResult> {
+        if (databaseOpenError != null) {
+            return Result.failure(IllegalStateException("database could not be opened: $databaseOpenError"))
+        }
+        val settings = currentSettings()
+        val providerId = settings.activeProviderId
+            ?: return Result.failure(IllegalStateException("no provider is configured for a scheduled run"))
+        val modelId = settings.activeModelId
+            ?: return Result.failure(IllegalStateException("no model is selected for a scheduled run"))
+        val provider = llmProvider(providerId)
+            ?: return Result.failure(IllegalStateException("provider $providerId cannot send requests for a scheduled run"))
+        val isLocal = providerId == com.niro.chat.localmodels.LocalModelsAccess.PROVIDER_ID
+        val credential = if (isLocal) com.niro.core.contracts.ProviderCredential("") else providers.credentialFor(providerId)
+        if (!isLocal && credential.secret.isEmpty()) {
+            return Result.failure(IllegalStateException("the stored credential could not be read"))
+        }
+        val searchOn = searchSettings.settings.first().mode != com.niro.chat.data.SearchMode.OFF
+        val modeSelection = generationModes.state.value
+        val effort = when (modeSelection.thinkingEffort) {
+            com.niro.chat.data.modes.ThinkingEffort.MINIMAL -> com.niro.core.contracts.ReasoningEffort.MINIMAL
+            com.niro.chat.data.modes.ThinkingEffort.LOW -> com.niro.core.contracts.ReasoningEffort.LOW
+            com.niro.chat.data.modes.ThinkingEffort.MEDIUM -> com.niro.core.contracts.ReasoningEffort.MEDIUM
+            com.niro.chat.data.modes.ThinkingEffort.HIGH -> com.niro.core.contracts.ReasoningEffort.HIGH
+            com.niro.chat.data.modes.ThinkingEffort.MAX -> com.niro.core.contracts.ReasoningEffort.MAX
+        }
+        val options = com.niro.core.contracts.GenerationOptions(
+            temperature = settings.temperature,
+            maxOutputTokens = settings.maxOutputTokens,
+            thinkingEnabled = modeSelection.composerMode != com.niro.chat.data.modes.ComposerMode.FAST,
+            reasoningEffort = effort,
+            tools = toolRegistry.schemas(),
+            webSearchEnabled = searchOn,
+        )
+        return com.niro.chat.schedule.executeScheduledTaskRun(
+            task = task,
+            store = chat.runStore,
+            createConversation = { id, title ->
+                chat.createConversation(id, title = title, nowEpochMs = System.currentTimeMillis())
+            },
+            registry = toolRegistry,
+            provider = provider,
+            credential = credential,
+            modelId = com.niro.core.model.ModelId(modelId),
+            systemPrompt = promptSessions.sessionFor("scheduled-${task.id}", settings).systemPrompt,
+            options = options,
+            onRunStarted = { run ->
+                usageLedger.beginRun(
+                    runId = run.id.value,
+                    conversationId = run.conversationId.value,
+                    providerId = run.providerId.value,
+                    modelId = run.modelId.value,
+                )
+            },
+            onUsage = { runId, usage -> usageLedger.recordForRun(runId, usage) },
+        )
+    }
+
     suspend fun saveCustomProvider(config: CustomProviderConfig) = settings.upsertCustomProvider(config)
 
     suspend fun removeProvider(providerId: String) {
@@ -617,8 +675,11 @@ class NiroApplication : Application() {
         com.niro.data.database.RunEvents.install { event ->
             if (container.databaseOpenError != null) -1L else container.database.runEventDao().append(event)
         }
-        // A Worker and a receiver are created by the platform, so they read the schedule through here.
+        // A Worker and a receiver are created by the platform, so they read the schedule and the
+        // cold-start runner through here even before any Activity or ViewModel opens.
         com.niro.chat.schedule.ScheduledTasksProvider.install(container.scheduledTasks)
+        com.niro.chat.schedule.ScheduledTasksProvider.executor =
+            com.niro.chat.schedule.ScheduledRunExecutor { task -> container.executeScheduledTask(task) }
         runCatching {
             val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
             scope.launch {

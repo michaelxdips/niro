@@ -11,26 +11,22 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import java.util.concurrent.TimeUnit
 
+interface TaskSchedulePort {
+    fun arm(taskId: String, atEpochMs: Long, force: Boolean = false): Boolean
+    fun armAlarm(taskId: String, atEpochMs: Long)
+    fun cancel(taskId: String)
+}
+
 /**
  * Arms a scheduled task so it fires without the app being open.
  *
- * WorkManager is the first choice because it survives process death and respects Doze. AlarmManager
- * is the fallback for the case WorkManager cannot be used at all (its initializer not installed, its
- * database unreadable): a task the user created must not silently stop existing because a library
- * failed to start. `setExactAndAllowWhileIdle` is used only when the platform grants exact alarms;
- * otherwise the inexact variant is armed and the worker runs as soon as the system allows.
- *
- * Neither path runs the task itself: both deliver a broadcast or a worker with the task id, and the
- * claim in [ScheduledTaskSql] decides whether that firing owns a run.
+ * Scheduled cron slots use `workName(taskId)` with `ExistingWorkPolicy.REPLACE` so recalculated next
+ * fire times update the slot cleanly, whereas manual Run Now requests (`force = true`) use
+ * `manualWorkName(taskId)` with `ExistingWorkPolicy.KEEP` so neither drops the other.
  */
-class TaskScheduler(private val context: Context) {
+class TaskScheduler(private val context: Context) : TaskSchedulePort {
 
-    /**
-     * Schedules the next firing. Returns true when WorkManager accepted the work, false when the
-     * alarm fallback was armed instead. Both are "scheduled"; the return value is for the caller's
-     * status text, not a success flag.
-     */
-    fun arm(taskId: String, atEpochMs: Long, force: Boolean = false): Boolean {
+    override fun arm(taskId: String, atEpochMs: Long, force: Boolean): Boolean {
         val delayMs = (atEpochMs - System.currentTimeMillis()).coerceAtLeast(0)
         val accepted = runCatching {
             val request = OneTimeWorkRequestBuilder<ScheduledTaskWorker>()
@@ -43,17 +39,17 @@ class TaskScheduler(private val context: Context) {
                 )
                 .addTag(TAG)
                 .build()
-            // KEEP: only pending work blocks a new request, so re-arming after a completed run still
-            // updates the delay, while an in-flight run is never cancelled by a re-arm.
-            WorkManager.getInstance(context).enqueueUniqueWork(workName(taskId), ExistingWorkPolicy.KEEP, request)
+            val uniqueName = if (force) manualWorkName(taskId) else workName(taskId)
+            val policy = if (force) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
+            WorkManager.getInstance(context).enqueueUniqueWork(uniqueName, policy, request)
             true
         }.getOrDefault(false)
-        if (!accepted) armAlarm(taskId, atEpochMs)
+        if (!accepted && !force) armAlarm(taskId, atEpochMs)
         return accepted
     }
 
     /** The AlarmManager path, on its own so the boot receiver can arm it unconditionally. */
-    fun armAlarm(taskId: String, atEpochMs: Long) {
+    override fun armAlarm(taskId: String, atEpochMs: Long) {
         val manager = context.getSystemService(AlarmManager::class.java) ?: return
         val pending = alarmIntent(taskId) ?: return
         val exact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || manager.canScheduleExactAlarms()
@@ -66,10 +62,14 @@ class TaskScheduler(private val context: Context) {
         }
     }
 
-    fun cancel(taskId: String) {
-        runCatching { WorkManager.getInstance(context).cancelUniqueWork(workName(taskId)) }
-        val manager = context.getSystemService(AlarmManager::class.java)
-        alarmIntent(taskId)?.let { manager?.cancel(it) }
+    override fun cancel(taskId: String) {
+        runCatching {
+            val manager = WorkManager.getInstance(context)
+            manager.cancelUniqueWork(workName(taskId))
+            manager.cancelUniqueWork(manualWorkName(taskId))
+        }
+        val alarmManager = context.getSystemService(AlarmManager::class.java)
+        alarmIntent(taskId)?.let { alarmManager?.cancel(it) }
     }
 
     private fun alarmIntent(taskId: String): PendingIntent? = runCatching {
@@ -88,6 +88,8 @@ class TaskScheduler(private val context: Context) {
         const val TAG: String = "niro-scheduled-task"
 
         fun workName(taskId: String): String = "niro-task-$taskId"
+
+        fun manualWorkName(taskId: String): String = "niro-task-now-$taskId"
 
         /** Stable per task, so re-arming replaces the pending alarm instead of stacking one. */
         fun requestCode(taskId: String): Int = taskId.hashCode() and 0x7FFFFFF

@@ -773,10 +773,7 @@ class ChatViewModel(private val container: AppContainer) : ViewModel() {
         viewModelScope.launch {
             _activeConversationId.collectLatest { openWindow(it) }
         }
-        // A scheduled run starts in the background, so the schedule cannot call send(): that would
-        // move the user's view. This owns its own conversation and returns the run id it admitted.
-        com.niro.chat.schedule.ScheduledTasksProvider.executor =
-            com.niro.chat.schedule.ScheduledRunExecutor { task -> runCatching { runScheduledTask(task) } }
+        // Scheduled tasks run via the cold-start executor installed in NiroApplication.
         // A CONVERSATION-scope grant must apply to the chat the user is actually looking at.
         viewModelScope.launch {
             _activeConversationId.collect { id ->
