@@ -37,6 +37,8 @@ data class Layer2Settings(
     /** Second consent, specific to running commands through Termux on this device. */
     val termuxEnabled: Boolean = false,
     val sshTargets: List<SshTargetConfig> = emptyList(),
+    /** Paired opt-in desktop runners; empty by default and ignored while [enabled] is false. */
+    val runners: List<DesktopRunnerConfig> = emptyList(),
     /** Extra deny globs on top of the built-in floor. Never a way to allow something. */
     val denyGlobs: List<String> = emptyList(),
 ) {
@@ -105,5 +107,32 @@ class Layer2SettingsStore(private val context: Context) {
 
     suspend fun removeSshTarget(host: String) {
         update { current -> current.copy(sshTargets = current.sshTargets.filterNot { it.host == host }) }
+    }
+
+    /** Adds or replaces one pinned runner; invalid or unpinned configs are refused here. */
+    suspend fun putRunner(config: DesktopRunnerConfig): Result<Unit> {
+        RunnerPairingPolicy.validate(config)?.let { reason ->
+            return Result.failure(IllegalArgumentException(reason))
+        }
+        update { current ->
+            current.copy(
+                runners = current.runners.filterNot { it.id == config.id } + config,
+            )
+        }
+        return Result.success(Unit)
+    }
+
+    suspend fun revokeRunner(runnerId: String) {
+        update { current ->
+            current.copy(
+                runners = current.runners.map { runner ->
+                    if (runner.id == runnerId) runner.copy(revoked = true) else runner
+                },
+            )
+        }
+    }
+
+    suspend fun removeRunner(runnerId: String) {
+        update { current -> current.copy(runners = current.runners.filterNot { it.id == runnerId }) }
     }
 }
